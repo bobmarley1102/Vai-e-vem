@@ -2703,8 +2703,9 @@ renderChecklist();
 go("welcome");
 </script>
 
-<div id="servidor-teste" style="position:fixed;inset:auto 0 0 0;z-index:9999;background:#111;color:#fff;padding:12px;font-family:sans-serif;max-height:62vh;overflow:auto">
-<b>VAI E VEM — teste servidor (v4 integrada)</b>
+<button id="st-toggle" type="button" onclick="stAlternarPainel()" aria-label="Abrir ou fechar painel de teste do servidor" style="position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:10001;background:#0f766e;color:#fff;border:1px solid rgba(255,255,255,.65);border-radius:999px;padding:8px 11px;font:600 12px sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);opacity:.94">Teste servidor</button>
+<div id="servidor-teste" style="display:none;position:fixed;left:8px;right:8px;bottom:calc(54px + env(safe-area-inset-bottom,0px));z-index:10000;background:#111;color:#fff;padding:12px;font-family:sans-serif;max-height:72vh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:16px;box-shadow:0 10px 32px rgba(0,0,0,.45)">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><b>VAI E VEM — teste servidor (v5 painel recolhido)</b><button type="button" onclick="stFecharPainel()" style="padding:7px 12px">Fechar</button></div>
 <div style="font-size:12px;margin-top:4px">GPS só com app aberto e você online/em serviço. Sem rastreamento em segundo plano nesta versão de teste.</div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
 <input id="st-nome" placeholder="Nome" style="flex:1;min-width:110px;padding:8px">
@@ -2747,7 +2748,7 @@ go("welcome");
 <button onclick="stCheguei()">CHEGUEI</button>
 <button onclick="stConcluir()">Concluir</button>
 <button onclick="stAcompanharAlternar()" id="st-acomp-btn">Acompanhar: ligar</button>
-<button onclick="document.getElementById('servidor-teste').style.display='none'">Fechar</button>
+<button type="button" onclick="stFecharPainel()">Fechar</button>
 </div>
 <div id="st-ofertas" style="margin-top:8px"></div>
 <pre id="st-out" style="white-space:pre-wrap;font-size:12px"></pre>
@@ -2938,8 +2939,19 @@ let stOfertasTimer=null, stTrackTimer=null, stPrecoAtualCentavos=null, stChegou=
 const stBrl=c=>"R$ "+(c/100).toFixed(2).replace(".",",");
 function stAbrirPainel(msg){
   const el=document.getElementById("servidor-teste"); if(el) el.style.display="block";
+  try{ localStorage.setItem("st_painel_aberto","1"); }catch(e){}
   if(msg) stOut(msg);
 }
+function stFecharPainel(){
+  const el=document.getElementById("servidor-teste"); if(el) el.style.display="none";
+  try{ localStorage.setItem("st_painel_aberto","0"); }catch(e){}
+}
+function stAlternarPainel(){
+  const el=document.getElementById("servidor-teste");
+  if(el && el.style.display!=="none") stFecharPainel(); else stAbrirPainel();
+}
+/* v5: painel recolhido por padrao; so reabre se Carlos deixou aberto. */
+try{ if(localStorage.getItem("st_painel_aberto")==="1") stAbrirPainel(); else stFecharPainel(); }catch(e){ stFecharPainel(); }
 async function stSalvarVeiculo(){
   try{
     const ano=parseInt(document.getElementById("st-veic-ano").value,10);
