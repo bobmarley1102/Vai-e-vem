@@ -45,3 +45,15 @@ registrada pelo chat; nenhum serviço pago; plano Spark (gratuito), sem cartão.
   escala ou plano pago — só com autorização expressa de Carlos.
 - Push não substitui a validade da oferta no servidor: aceite continua
   atômico e recusar continua sem punição.
+
+## Atualização 2026-12-15 (v4)
+- Tabela `dispositivo_push` e função `registrar_dispositivo_push` já criadas
+  no Supabase de teste (migração 121), RLS forçado, token nunca exposto.
+- App v4 só registra token se houver Firebase configurado de verdade
+  (`window.__FCM_TOKEN__`); sem configuração, nenhum token falso.
+- Quando Carlos criar o projeto Firebase Spark e baixar o
+  `google-services.json`, o arquivo entra na pasta do app Android de teste
+  (`vai-e-vem-teste-servidor-android/`) pelo caminho seguro indicado pelo
+  Jhon — nunca colar conteúdo nem chave de service account no chat.
+  Depois: SDK Firebase Messaging no Android, permissão de notificação,
+  Edge Function de envio com secret no servidor e teste em aparelho real.

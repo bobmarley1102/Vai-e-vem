@@ -2,10 +2,15 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<script>
+window.addEventListener('error',function(e){try{var d=document.getElementById('vv-erro-teste');if(!d){d=document.createElement('div');d.id='vv-erro-teste';d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#7f1d1d;color:#fff;padding:10px;border-radius:10px;font:13px sans-serif;white-space:pre-wrap';(document.body||document.documentElement).appendChild(d);}d.textContent='Erro no teste: '+(e.message||'desconhecido');}catch(_){}});
+window.addEventListener('unhandledrejection',function(e){try{var d=document.getElementById('vv-erro-teste');if(!d){d=document.createElement('div');d.id='vv-erro-teste';d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#7f1d1d;color:#fff;padding:10px;border-radius:10px;font:13px sans-serif;white-space:pre-wrap';(document.body||document.documentElement).appendChild(d);}d.textContent='Erro no teste: '+((e.reason&&e.reason.message)||e.reason||'desconhecido');}catch(_){}});
+</script>
+
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <link rel="icon" href="data:,">
-<title>Protótipo VAI E VEM Integrado</title>
+<title>VAI E VEM</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -383,7 +388,7 @@ details.hist ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:13
         <div class="toast" id="toast" role="status"></div>
       </div>
     </div>
-    <p class="caption">Protótipo unificado de avaliação — os APKs atuais do Passageiro e do Profissional continuam como estão.</p>
+    <p class="caption">Versão de teste ligada ao servidor — os APKs atuais do Passageiro e do Profissional continuam como estão.</p>
   </main>
 </div>
 
@@ -494,7 +499,7 @@ function mark(key){ if(!S.seen[key]){ S.seen[key]=true; renderChecklist(); } }
 
 /* ---------- shared pieces ---------- */
 function brand(envLabel, pro){
-  return '<div class="brand"><div class="mark">V&amp;V</div><div><div class="name">VAI <b>&amp;</b> VEM</div><div class="sub">Corridas e entregas</div></div>'
+  return '<div class="brand"><div class="mark">VEV</div><div><div class="name">VAI E VEM</div><div class="sub">Corridas e entregas</div></div>'
     + (envLabel ? '<span class="envtag'+(pro?" pro":"")+'">'+envLabel+'</span>' : '') + '</div>';
 }
 function topbar(title, backTo){
@@ -825,7 +830,7 @@ function gpsSheetHtml(flow){
   return '<div class="sheetwrap" id="gps-sheet" role="dialog" aria-modal="true" aria-labelledby="gps-sheet-title">'
     + '<div class="sheet"><div class="ic">' + ic("pin",26) + '</div>'
     + '<h3 id="gps-sheet-title">Usar sua localização precisa?</h3>'
-    + '<p>O VAI &amp; VEM usa sua localização <strong>somente agora, quando você toca no botão</strong>, para:</p>'
+    + '<p>O VAI E VEM usa sua localização <strong>somente agora, quando você toca no botão</strong>, para:</p>'
     + '<ul><li>preencher o endereço de retirada automaticamente;</li>'
     + '<li>calcular a rota real, a distância e o preço final.</li></ul>'
     + '<p><strong>Sem rastreamento contínuo nesta etapa:</strong> nada fica acompanhando você depois. Se preferir não permitir, é só digitar o endereço de retirada manualmente — funciona do mesmo jeito.</p>'
@@ -841,7 +846,7 @@ function closeGpsSheet(){
 function gpsFail(flow, kind){
   var F = ROUTES[flow];
   var msgs = {
-    denied:"<strong>Permissão de localização negada.</strong> Sem problema: digite o endereço de retirada manualmente. Se quiser usar o GPS depois, libere a localização do VAI &amp; VEM nas configurações do celular.",
+    denied:"<strong>Permissão de localização negada.</strong> Sem problema: digite o endereço de retirada manualmente. Se quiser usar o GPS depois, libere a localização do VAI E VEM nas configurações do celular.",
     unavailable:"<strong>GPS indisponível agora.</strong> Pode ser sinal fraco, localização desligada ou ambiente fechado. Digite o endereço de retirada manualmente ou tente de novo em um lugar aberto.",
     timeout:"<strong>O GPS demorou demais e a busca expirou.</strong> Digite o endereço de retirada manualmente ou tente de novo, de preferência em lugar aberto.",
     unsupported:"<strong>Este aparelho/navegador não oferece localização aqui.</strong> Digite o endereço de retirada manualmente."
@@ -941,7 +946,7 @@ SCR.welcome = function(){
   + '<div class="kv"><span>Profissional</span><strong>WhatsApp e senha</strong></div>'
   + '<div class="kv"><span>Vinculação dos perfis</span><strong>Só com confirmação segura</strong></div>'
   + '<div class="kv"><span>Carteiras e históricos</span><strong>Sempre separados</strong></div></div>'
-  + '<p class="hint center">Demonstração: nenhum dado é enviado ou salvo.<br>Os APKs atuais continuam como estão.</p>'
+  + '<p class="hint center">Teste no servidor: entre pelo painel abaixo para usar os fluxos reais de teste.<br>Os APKs atuais continuam como estão.</p>'
   + '</div>';
 };
 
@@ -1070,7 +1075,7 @@ SCR.ride = function(){
   + '<div class="pricebox"><div class="lbl">Preço final</div><div class="val" id="price">'+priceText(priceRide())+'</div>'
   + '<div class="note" id="price-note">'+(priceRide()==null ? "O preço aparece depois que a rota real for calculada. Sem rota, nenhum valor é inventado." : "É este valor que você paga e que o profissional recebe. Sem surpresa depois de confirmar.")+'</div></div>'
   + '<div class="card"><div class="kv"><span>Veículo</span><strong>'+(S.vehicle==="moto"?"Moto · 1 passageiro":"Carro")+'</strong></div>'
-  + '<div class="kv"><span>Espera no embarque</span><strong>2 min grátis</strong></div>'
+  + '<div class="kv"><span>Espera no embarque</span><strong>Medida, sem cobrança no teste</strong></div>'
   + '<div class="kv"><span>Pagamento</span><strong>Carteira ou PIX</strong></div></div>'
   + '<button type="button" class="btn" id="confirm-btn" data-act="confirm-ride"'+(priceRide()==null?' disabled':'')+'>Confirmar corrida</button>'
   + '</div>';
@@ -1097,7 +1102,7 @@ SCR.confirm = function(){
   return '<div class="pad center">'
   + '<div class="bigcheck">'+ic("check",40)+'</div>'
   + '<h2 class="title" style="margin-top:0">Pedido registrado</h2>'
-  + '<p class="sub">Demonstração do protótipo. Na versão integrada, o pedido chega aos profissionais aprovados e online, e você acompanha tudo em Meus pedidos.</p>'
+  + '<p class="sub">Pedido registrado no servidor de teste. Acompanhe o status abaixo; o preço final é o confirmado pelo servidor.</p>'
   + (S.confirmNote ? '<div class="alert blue" style="text-align:left">'+ic("building",20)+'<span>'+S.confirmNote+'</span></div>' : '')
   + '<button type="button" class="btn" data-go="p-orders">Ver meus pedidos</button>'
   + '<div style="height:10px"></div><button type="button" class="btn ghost" data-go="p-home">Voltar ao início</button>'
@@ -1376,7 +1381,7 @@ SCR["r-profile"] = function(){
       ? '<div class="switchcard"><h3>Perfil de passageiro não vinculado</h3><p>Ele só se junta a este perfil após a confirmação segura de identidade — não basta nome, e-mail ou telefone iguais.</p><button type="button" class="btn small" data-act="link-start" data-v="link-existing">'+ic("shield",18)+' Vincular perfis com confirmação segura</button></div>'
       : '<div class="switchcard"><h3>Também quer pedir corrida?</h3><p>Você é só profissional — e pode continuar assim. Se quiser, adicione um perfil de passageiro por e-mail, com carteira e histórico próprios.</p><button type="button" class="btn small" data-act="add-passenger">'+ic("user",18)+' Adicionar perfil de passageiro</button></div>')
   + '<div class="menu">'
-  + '<button type="button" data-act="toast-vehicle"><span class="ic">'+ic(S.proCategory==="moto"?"bike":"car",20)+'</span><span class="grow">Dados do veículo<small>Modelo de exemplo · ABC1D23 · Preta</small></span><span class="pill green">Aprovado</span></button>'
+  + '<button type="button" data-act="toast-vehicle"><span class="ic">'+ic(S.proCategory==="moto"?"bike":"car",20)+'</span><span class="grow">Dados do veículo<small>Cadastre sua placa no painel de teste</small></span><span class="pill green">Aprovado</span></button>'
   + '<button type="button" data-act="toast-docs"><span class="ic">'+ic("id",20)+'</span><span class="grow">Documentos<small>CNH e documentos verificados</small></span><span class="pill green">Verificado</span></button>'
   + '<button type="button" data-go="r-orders"><span class="ic">'+ic("star",20)+'</span><span class="grow">Avaliações como profissional<small>Separadas das avaliações de cliente</small></span><span class="stars">'+ic("star",15)+' 4,9</span></button>'
   + '<button type="button" data-go="r-wallet"><span class="ic">'+ic("pix",20)+'</span><span class="grow">PIX e recebimentos</span><span class="chev">'+ic("chev",18)+'</span></button>'
@@ -2273,7 +2278,7 @@ document.addEventListener("click", function(e){
       S.hasPassenger=true; S.env="passageiro"; go("p-home");
       toast(S.hasPro && !S.linked
         ? "Conta de passageiro criada. Ela não foi vinculada ao perfil profissional — isso exige confirmação segura."
-        : "Conta de passageiro criada por e-mail. Bem-vindo ao VAI & VEM!");
+        : "Conta de passageiro criada por e-mail. Bem-vindo ao VAI E VEM!");
       break;
     }
     case "create-pro": {
@@ -2446,7 +2451,7 @@ document.addEventListener("click", function(e){
     case "toast-pay": toast("Pagamentos do passageiro: carteira, PIX e histórico — separados dos recebimentos profissionais."); break;
     case "toast-ratings-p": toast("Avaliações como cliente ficam neste perfil e não se misturam com as de profissional."); break;
     case "toast-loyalty": toast("Fidelidade do cliente: descontos conforme pedidos concluídos, mostrados antes de confirmar."); break;
-    case "toast-support": toast("Suporte do VAI & VEM — canal separado por ambiente, na versão real."); break;
+    case "toast-support": toast("Suporte do VAI E VEM — canal separado por ambiente, na versão real."); break;
     case "toast-settings": toast("Configurações do perfil de passageiro, separadas das do profissional."); break;
     case "toast-settings-pro": toast("Configurações do perfil profissional, separadas das do passageiro."); break;
     case "toast-vehicle": toast("Alterar veículo exige nova conferência administrativa na versão real."); break;
@@ -2696,6 +2701,428 @@ tickClock(); setInterval(tickClock, 30000);
 
 renderChecklist();
 go("welcome");
+</script>
+
+<div id="servidor-teste" style="position:fixed;inset:auto 0 0 0;z-index:9999;background:#111;color:#fff;padding:12px;font-family:sans-serif;max-height:62vh;overflow:auto">
+<b>VAI E VEM — teste servidor (v4 integrada)</b>
+<div style="font-size:12px;margin-top:4px">GPS só com app aberto e você online/em serviço. Sem rastreamento em segundo plano nesta versão de teste.</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+<input id="st-nome" placeholder="Nome" style="flex:1;min-width:110px;padding:8px">
+<input id="st-email" placeholder="E-mail" type="email" style="flex:1;min-width:140px;padding:8px">
+<input id="st-senha" placeholder="Senha" type="password" style="flex:1;min-width:110px;padding:8px">
+<input id="st-whats" placeholder="WhatsApp profissional" style="flex:1;min-width:140px;padding:8px">
+</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+<select id="st-veic-tipo" style="padding:8px"><option value="moto">Moto</option><option value="carro">Carro</option></select>
+<input id="st-veic-placa" placeholder="Placa (ABC-1234 ou ABC1D23)" maxlength="8" style="flex:1;min-width:150px;padding:8px">
+<input id="st-veic-modelo" placeholder="Modelo" style="flex:1;min-width:110px;padding:8px">
+<input id="st-veic-cor" placeholder="Cor" style="width:90px;padding:8px">
+<input id="st-veic-ano" placeholder="Ano" inputmode="numeric" maxlength="4" style="width:70px;padding:8px">
+<button onclick="stSalvarVeiculo()">Salvar veículo</button>
+<button onclick="stListarVeiculos()">Meus veículos</button>
+</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+<button onclick="stAuth('signup')">Criar conta</button>
+<button onclick="stAuth('login')">Entrar</button>
+<button onclick="stPerfil('passageiro')">Perfil passageiro</button>
+<button onclick="stPerfil('profissional')">Perfil profissional</button>
+<button onclick="stEstado()">Meu estado</button>
+<button onclick="stPreco()">Preço servidor 10 km moto</button>
+</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+<button onclick="stOnline(true)">Ficar online</button>
+<button onclick="stOnline(false)">Ficar offline</button>
+<button onclick="stGpsUmaVez()">Enviar meu GPS agora</button>
+<button onclick="stGpsAlternar()" id="st-gps-btn">GPS contínuo (app aberto): ligar</button>
+</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+<input id="st-origem" value="Centro de Guarulhos (teste)" style="flex:1;min-width:150px;padding:8px">
+<input id="st-destino" value="Cumbica (teste)" style="flex:1;min-width:150px;padding:8px">
+<input id="st-km" value="10" inputmode="decimal" style="width:70px;padding:8px" aria-label="km de teste">
+</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+<button onclick="stCriarSolicitacao()">Criar solicitação de teste</button>
+<button onclick="stDespachar()">Despachar p/ meu profissional (admin)</button>
+<button onclick="stOfertas()">Ver ofertas</button>
+<button onclick="stCheguei()">CHEGUEI</button>
+<button onclick="stConcluir()">Concluir</button>
+<button onclick="stAcompanharAlternar()" id="st-acomp-btn">Acompanhar: ligar</button>
+<button onclick="document.getElementById('servidor-teste').style.display='none'">Fechar</button>
+</div>
+<div id="st-ofertas" style="margin-top:8px"></div>
+<pre id="st-out" style="white-space:pre-wrap;font-size:12px"></pre>
+</div>
+<script>
+const ST_URL="https://ydsgfbxcoyswlaijspjb.supabase.co";
+const ST_ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlkc2dmYnhjb3lzd2xhaWpzcGpiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNTMyNTUsImV4cCI6MjExMjkyOTI1NX0.kKvMyxZaksdipQd3InGBttZ06np2_yUwRJftM5fgGbg";
+let stToken=localStorage.getItem("st_token")||"";
+let stRefresh=localStorage.getItem("st_refresh")||"";
+let stSolicitacaoId=localStorage.getItem("st_solicitacao_id")||"";
+let stWatchId=null, stAcompTimer=null, stUltimaPos=null;
+const stOut=m=>{const el=document.getElementById("st-out");el.style.color="#fff";el.textContent=typeof m==="string"?m:JSON.stringify(m,null,1);};
+const stErro=e=>{const el=document.getElementById("st-out");el.style.color="#ff6b6b";el.textContent="ERRO: "+(typeof e==="string"?e:JSON.stringify(e,null,1));};
+async function stFetch(path,opts={},tentouRefresh){
+ const r=await fetch(ST_URL+path,{...opts,headers:{apikey:ST_ANON,Authorization:"Bearer "+(stToken||ST_ANON),"Content-Type":"application/json",...(opts.headers||{})}});
+ const t=await r.text(); let j; try{j=JSON.parse(t)}catch(e){j=t}
+ if(r.status===401 && stRefresh && !tentouRefresh && path.indexOf("/auth/")!==0){
+  try{
+   const rr=await fetch(ST_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",
+    headers:{apikey:ST_ANON,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:stRefresh})});
+   const jj=await rr.json();
+   if(jj.access_token){stToken=jj.access_token;localStorage.setItem("st_token",stToken);
+    if(jj.refresh_token){stRefresh=jj.refresh_token;localStorage.setItem("st_refresh",stRefresh);}
+    return stFetch(path,opts,true);}
+  }catch(e){}
+ }
+ if(!r.ok) throw j; return j;
+}
+function stMsgErro(e){
+ const m=(e&&e.message)||(typeof e==="string"?e:"");
+ const mapa={nao_autenticado:"Entre na sua conta no painel de teste para continuar.",
+  perfil_passageiro_necessario:"Crie o perfil passageiro no painel de teste primeiro.",
+  perfil_profissional_necessario:"Crie o perfil profissional no painel de teste primeiro.",
+  profissional_nao_aprovado:"Seu perfil profissional ainda não está aprovado.",
+  profissional_offline:"Fique online antes de enviar a localização.",
+  placa_invalida:"Placa inválida. Use ABC-1234 ou ABC1D23.",
+  ano_invalido:"Ano do veículo inválido.", tipo_veiculo_invalido:"Escolha moto ou carro.",
+  coordenada_invalida:"Localização inválida. Confira o GPS e tente de novo.",
+  somente_admin:"Despacho no teste é feito pelo administrador.",
+  profissional_nao_elegivel:"Profissional não está aprovado e online para receber a oferta.",
+  solicitacao_nao_ofertavel:"Esta solicitação não está mais disponível para despacho.",
+  somente_designado:"Somente o profissional designado pode fazer isso.",
+  transicao_invalida:"Esta ação não vale para a situação atual do pedido."};
+ for(const k in mapa){ if(m.indexOf(k)>=0) return mapa[k]; }
+ return "Não deu certo agora. Confira a conexão e tente de novo."+(m?" ("+m+")":"");
+}
+const stRpc=(nome,args)=>stFetch("/rest/v1/rpc/"+nome,{method:"POST",body:JSON.stringify(args||{})});
+async function stAuth(modo){
+ try{
+  const email=document.getElementById("st-email").value, password=document.getElementById("st-senha").value;
+  const j=await stFetch(modo==="signup"?"/auth/v1/signup":"/auth/v1/token?grant_type=password",
+    {method:"POST",body:JSON.stringify({email,password})});
+  if(j.access_token){stToken=j.access_token;localStorage.setItem("st_token",stToken);if(j.refresh_token){stRefresh=j.refresh_token;localStorage.setItem("st_refresh",stRefresh);}stOut("Conta conectada ao servidor de teste.");}
+  else stOut("Conta criada. Confirme o e-mail se pedido e toque Entrar.");
+ }catch(e){stErro(e)}
+}
+async function stPerfil(tipo){
+ try{
+  const nome=document.getElementById("st-nome").value;
+  const j=tipo==="passageiro"
+   ? await stRpc("criar_perfil_passageiro",{p_nome:nome})
+   : await stRpc("criar_perfil_profissional",{p_nome:nome,p_whatsapp:document.getElementById("st-whats").value,p_categoria:"motoboy"});
+  stOut(j);
+ }catch(e){stErro(e)}
+}
+async function stEstado(){ try{stOut(await stRpc("meu_estado"))}catch(e){stErro(e)} }
+async function stPreco(){
+ try{stOut(await stRpc("calcular_preco",{p_tipo:"corrida",p_veiculo:"moto",p_modalidade:null,p_distancia_m:10000,p_pedidos_concluidos:0}))}
+ catch(e){stErro(e)}
+}
+async function stOnline(on){
+ try{
+  if(!on && stWatchId!==null){navigator.geolocation.clearWatch(stWatchId);stWatchId=null;
+    document.getElementById("st-gps-btn").textContent="GPS contínuo (app aberto): ligar";}
+  stOut(await stRpc("definir_online_profissional",{p_online:on}));
+ }catch(e){stErro(e)}
+}
+async function stEnviarPos(pos){
+ stUltimaPos=pos;
+ return stRpc("atualizar_localizacao_profissional",{
+  p_lat:pos.coords.latitude,p_lng:pos.coords.longitude,
+  p_precisao_m:Math.round(pos.coords.accuracy||0),
+  p_velocidade:pos.coords.speed,p_rumo:pos.coords.heading,
+  p_registrado_em:new Date(pos.timestamp).toISOString()});
+}
+function stGpsUmaVez(){
+ if(!navigator.geolocation){stErro("GPS não disponível neste aparelho.");return;}
+ stOut("Pedindo localização... permita o acesso preciso para o teste.");
+ navigator.geolocation.getCurrentPosition(
+  async pos=>{try{stOut(await stEnviarPos(pos))}catch(e){stErro(e)}},
+  err=>stErro("GPS negado/indisponível: "+err.message),
+  {enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+function stGpsAlternar(){
+ const btn=document.getElementById("st-gps-btn");
+ if(stWatchId!==null){navigator.geolocation.clearWatch(stWatchId);stWatchId=null;
+  btn.textContent="GPS contínuo (app aberto): ligar";stOut("GPS contínuo desligado.");return;}
+ if(!navigator.geolocation){stErro("GPS não disponível neste aparelho.");return;}
+ stOut("GPS contínuo ligado só com o app aberto. Ficar offline desliga o envio.");
+ stWatchId=navigator.geolocation.watchPosition(
+  async pos=>{try{stOut(await stEnviarPos(pos))}catch(e){stErro(e)}},
+  err=>stErro("GPS negado/indisponível: "+err.message),
+  {enableHighAccuracy:true,timeout:20000,maximumAge:5000});
+ btn.textContent="GPS contínuo (app aberto): desligar";
+}
+async function stCriarSolicitacao(){
+ try{
+  const km=parseFloat(String(document.getElementById("st-km").value).replace(",","."));
+  if(!(km>0)){stErro("Informe os km de teste.");return;}
+  const j=await stRpc("criar_solicitacao",{p_tipo:"corrida",p_veiculo:"moto",p_modalidade:null,
+   p_origem_texto:document.getElementById("st-origem").value,
+   p_destino_texto:document.getElementById("st-destino").value,
+   p_origem_lat:-23.4538,p_origem_lng:-46.5333,p_destino_lat:-23.4356,p_destino_lng:-46.4731,
+   p_distancia_rota_m:Math.round(km*1000),
+   p_chave_idempotencia:"app-"+Date.now(),p_objeto_descricao:null,p_objeto_peso_g:null,p_passageiros_qtd:1});
+  stSolicitacaoId=j.solicitacao_id;localStorage.setItem("st_solicitacao_id",stSolicitacaoId);
+  stOut(j);
+ }catch(e){stErro(e)}
+}
+async function stDespachar(){
+ try{
+  if(!stSolicitacaoId){stErro("Crie a solicitação de teste primeiro.");return;}
+  const estado=await stRpc("meu_estado");
+  stOut(await stRpc("despachar_oferta",{p_solicitacao_id:stSolicitacaoId,
+   p_profissional_id:estado.perfil_profissional_id,p_validade_s:300}));
+ }catch(e){stErro(e)}
+}
+async function stOfertas(){
+ try{
+  const j=await stRpc("listar_ofertas_profissional");
+  const box=document.getElementById("st-ofertas");box.innerHTML="";
+  if(!j.ofertas.length){stOut("Nenhuma oferta pendente.");return;}
+  j.ofertas.forEach(o=>{
+   const div=document.createElement("div");
+   div.style.cssText="background:#222;padding:8px;margin-top:6px;border-radius:8px";
+   div.textContent=o.origem_texto+" → "+o.destino_texto+" · "+
+     (o.distancia_rota_m/1000)+" km · R$ "+(o.preco_final_centavos/100).toFixed(2).replace(".",",")+
+     " · retirada a "+o.distancia_retirada_m+" m";
+   const bA=document.createElement("button");bA.textContent="Aceitar";
+   bA.onclick=()=>stResponder(o.oferta_id,o.solicitacao_id,true);
+   const bR=document.createElement("button");bR.textContent="Recusar (sem punição)";
+   bR.onclick=()=>stResponder(o.oferta_id,o.solicitacao_id,false);
+   div.appendChild(document.createElement("br"));div.appendChild(bA);div.appendChild(bR);
+   box.appendChild(div);
+  });
+  stOut(j.ofertas.length+" oferta(s) pendente(s).");
+ }catch(e){stErro(e)}
+}
+async function stResponder(ofertaId,solicitacaoId,aceitar){
+ try{
+  const j=await stRpc("responder_oferta",{p_oferta_id:ofertaId,p_aceitar:aceitar});
+  if(aceitar){stSolicitacaoId=solicitacaoId;localStorage.setItem("st_solicitacao_id",stSolicitacaoId);}
+  stOut(j);stOfertas();
+ }catch(e){stErro(e)}
+}
+async function stCheguei(){
+ try{
+  if(!stSolicitacaoId){stErro("Nenhuma solicitação ativa.");return;}
+  const c=stUltimaPos?stUltimaPos.coords:null;
+  stOut(await stRpc("registrar_cheguei",{p_solicitacao_id:stSolicitacaoId,
+   p_lat:c?c.latitude:null,p_lng:c?c.longitude:null,
+   p_precisao_m:c?Math.round(c.accuracy||0):null}));
+ }catch(e){stErro(e)}
+}
+async function stConcluir(){
+ try{
+  if(!stSolicitacaoId){stErro("Nenhuma solicitação ativa.");return;}
+  stOut(await stRpc("transicao_solicitacao",{p_solicitacao_id:stSolicitacaoId,p_acao:"concluir",p_motivo:null}));
+ }catch(e){stErro(e)}
+}
+async function stAcompanharUmaVez(){
+ if(!stSolicitacaoId){stErro("Nenhuma solicitação ativa.");return;}
+ stOut(await stRpc("acompanhamento_solicitacao",{p_solicitacao_id:stSolicitacaoId}));
+}
+function stAcompanharAlternar(){
+ const btn=document.getElementById("st-acomp-btn");
+ if(stAcompTimer){clearInterval(stAcompTimer);stAcompTimer=null;
+  btn.textContent="Acompanhar: ligar";stOut("Acompanhamento desligado.");return;}
+ const tick=async()=>{try{await stAcompanharUmaVez()}catch(e){stErro(e)}};
+ tick();stAcompTimer=setInterval(tick,5000);
+ btn.textContent="Acompanhar: desligar";
+}
+
+/* ===== v4: fluxos das telas aprovadas ligados ao servidor de teste =====
+   Painel abaixo continua como apoio/debug. Sem sessao no servidor, o
+   fluxo pede login no painel em vez de fingir pedido real. */
+let stOfertasTimer=null, stTrackTimer=null, stPrecoAtualCentavos=null, stChegou=false;
+const stBrl=c=>"R$ "+(c/100).toFixed(2).replace(".",",");
+function stAbrirPainel(msg){
+  const el=document.getElementById("servidor-teste"); if(el) el.style.display="block";
+  if(msg) stOut(msg);
+}
+async function stSalvarVeiculo(){
+  try{
+    const ano=parseInt(document.getElementById("st-veic-ano").value,10);
+    const j=await stRpc("cadastrar_veiculo",{
+      p_tipo:document.getElementById("st-veic-tipo").value,
+      p_placa:document.getElementById("st-veic-placa").value,
+      p_modelo:document.getElementById("st-veic-modelo").value||null,
+      p_cor:document.getElementById("st-veic-cor").value||null,
+      p_ano:isNaN(ano)?null:ano,p_tornar_padrao:true});
+    stOut("Veículo salvo: "+j.placa+(j.ativo?" (padrão, aparece para o cliente)":""));
+    if(window.toast) toast("Veículo "+j.placa+" salvo no servidor.");
+  }catch(e){ stErro(stMsgErro(e)); }
+}
+async function stListarVeiculos(){
+  try{
+    const j=await stRpc("listar_meus_veiculos");
+    if(!j.veiculos.length){ stOut("Nenhum veículo cadastrado ainda. Informe sua placa e toque Salvar veículo."); return; }
+    stOut(j.veiculos.map(v=>(v.ativo?"★ ":"")+v.tipo+" · "+v.placa+
+      (v.modelo?" · "+v.modelo:"")+(v.cor?" · "+v.cor:"")+(v.ano?" · "+v.ano:"")).join("\n"));
+  }catch(e){ stErro(stMsgErro(e)); }
+}
+/* Push: sem Firebase configurado no app, nenhum token e registrado. */
+function stRegistrarPushSeConfigurado(){
+  if(window.__FCM_TOKEN__) return stRpc("registrar_dispositivo_push",
+    {p_plataforma:"android",p_token_fcm:window.__FCM_TOKEN__});
+  return Promise.resolve({push_ativo:false,motivo:"firebase_nao_configurado"});
+}
+async function stConfirmarNoServidor(flow){
+  const F=window.ROUTES[flow];
+  if(!F || !F.route || F.route.status!=="ok" || !F.originPt || !F.destPt){
+    if(window.toast) toast("A rota ainda não foi calculada — sem rota real, não confirmo nem invento preço.");
+    return;
+  }
+  if(!stToken){ stAbrirPainel("Entre na conta para confirmar no servidor de teste."); return; }
+  try{
+    if(window.toast) toast("Registrando no servidor…");
+    const j=await stRpc("criar_solicitacao",{
+      p_tipo:flow==="ride"?"corrida":"entrega_pf", p_veiculo:window.S.vehicle, p_modalidade:null,
+      p_origem_texto:F.originText, p_destino_texto:F.destText,
+      p_origem_lat:F.originPt.lat, p_origem_lng:F.originPt.lng,
+      p_destino_lat:F.destPt.lat, p_destino_lng:F.destPt.lng,
+      p_distancia_rota_m:Math.round(F.route.km*1000),
+      p_chave_idempotencia:"app-v4-"+Date.now(),
+      p_objeto_descricao:null, p_objeto_peso_g:null,
+      p_passageiros_qtd:flow==="ride"?1:null});
+    stSolicitacaoId=j.solicitacao_id; localStorage.setItem("st_solicitacao_id",stSolicitacaoId);
+    stPrecoAtualCentavos=j.preco_final_centavos; stChegou=false;
+    window.S.ordersP.unshift({icon:flow==="ride"?(window.S.vehicle==="moto"?"bike":"car"):"pkg",
+      t:flow==="ride"?"Corrida de "+window.S.vehicle:"Entrega",
+      d:F.originText+" → "+F.destText+" · aguardando profissional",
+      v:j.preco_final_centavos/100, st:"Aguardando", cls:"amber"});
+    window.go("confirm");
+    stInjetarAcompanhamento();
+    /* Teste: admin despacha para o proprio profissional se estiver online. */
+    try{
+      const estado=await stRpc("meu_estado");
+      if(estado.eh_admin && estado.perfil_profissional_id && estado.online){
+        await stRpc("despachar_oferta",{p_solicitacao_id:stSolicitacaoId,
+          p_profissional_id:estado.perfil_profissional_id,p_validade_s:300});
+      }
+    }catch(e){ /* fica criada, aguardando despacho */ }
+    stInjetarAcompanhamento();
+  }catch(e){ stAbrirPainel(); stErro(stMsgErro(e)); if(window.toast) toast(stMsgErro(e)); }
+}
+function stSituacaoTexto(s){
+  return {criada:"Aguardando profissional",ofertada:"Procurando profissional…",
+    aceita:"Profissional a caminho",a_caminho_retirada:"Profissional a caminho",
+    chegou_retirada:"Profissional chegou",em_andamento:"Em andamento",
+    concluida:"Concluída",cancelada_solicitante:"Cancelada",
+    cancelada_profissional:"Cancelada pelo profissional",
+    expirada_sem_aceite:"Sem aceite no prazo"}[s]||s;
+}
+async function stInjetarAcompanhamento(){
+  const pad=document.querySelector(".pad"); if(!pad||!stSolicitacaoId) return;
+  let box=document.getElementById("st-track-card");
+  if(!box){ box=document.createElement("div"); box.id="st-track-card"; box.className="card";
+    box.style.textAlign="left"; pad.appendChild(box); }
+  try{
+    const a=await stRpc("acompanhamento_solicitacao",{p_solicitacao_id:stSolicitacaoId});
+    box.innerHTML="<strong>"+stSituacaoTexto(a.situacao)+"</strong>"+
+      "<div class='kv'><span>Preço final</span><strong>"+stBrl(a.preco_final_centavos)+"</strong></div>"+
+      (a.profissional_nome?"<div class='kv'><span>Profissional</span><strong>"+
+        a.profissional_nome+(a.profissional_placa?" · "+a.profissional_placa:" · placa não cadastrada")+"</strong></div>":"")+
+      (a.profissional_lat!=null?"<div class='kv'><span>Posição do profissional</span><strong>"+
+        Number(a.profissional_lat).toFixed(5)+", "+Number(a.profissional_lng).toFixed(5)+
+        (a.profissional_precisao_m!=null?" (±"+a.profissional_precisao_m+" m)":"")+"</strong></div>":"")+
+      (a.espera_segundos_medidos!=null?"<div class='kv'><span>Espera medida</span><strong>"+
+        a.espera_segundos_medidos+" s · sem cobrança no teste</strong></div>":"");
+    if(stTrackTimer) clearInterval(stTrackTimer);
+    if(["criada","ofertada","aceita","a_caminho_retirada","chegou_retirada","em_andamento"].indexOf(a.situacao)>=0)
+      stTrackTimer=setInterval(stInjetarAcompanhamento,5000);
+  }catch(e){ box.innerHTML="<strong>"+stMsgErro(e)+"</strong>"; }
+}
+async function stInjetarOfertas(){
+  const pad=document.querySelector(".pad"); if(!pad) return;
+  let box=document.getElementById("st-ofertas-card");
+  if(!box){ box=document.createElement("div"); box.id="st-ofertas-card"; pad.appendChild(box); }
+  try{
+    const j=await stRpc("listar_ofertas_profissional");
+    if(!j.ofertas.length){ box.innerHTML=""; return; }
+    box.innerHTML=j.ofertas.map(o=>
+      "<div class='request' role='alert'><div class='head'><span class='pill blue'>Nova solicitação</span>"+
+      "<strong>"+(o.tipo==="corrida"?"Corrida":"Entrega")+"</strong></div>"+
+      "<p>"+o.origem_texto+" → "+o.destino_texto+"</p>"+
+      "<p>Distância: "+(o.distancia_rota_m/1000).toFixed(1).replace(".",",")+" km"+
+      (o.distancia_retirada_m!=null?" · retirada a "+o.distancia_retirada_m+" m":"")+"</p>"+
+      "<div class='lbl'>Você recebe</div><div class='bigprice'>"+stBrl(o.preco_final_centavos)+"</div>"+
+      "<div class='row'><button type='button' class='btn danger' data-st-recusar='"+o.oferta_id+"'>Recusar</button>"+
+      "<button type='button' class='btn green' data-st-aceitar='"+o.oferta_id+"' data-st-sol='"+o.solicitacao_id+"'>Aceitar</button></div>"+
+      "<p class='hint'>Recusar não gera punição.</p></div>").join("");
+    if(navigator.vibrate) navigator.vibrate([120,60,120]);
+  }catch(e){ box.innerHTML="<div class='alert red'><span>"+stMsgErro(e)+"</span></div>"; }
+}
+async function stOnlineIntegrado(on){
+  if(!stToken){ stAbrirPainel("Entre na conta para ficar online no servidor de teste."); return; }
+  try{
+    await stRpc("definir_online_profissional",{p_online:on});
+    window.S.online=on; if(!on) window.S.request=null;
+    window.go("r-home");
+    if(on){
+      if(window.toast) toast("Você está online no servidor e pode receber solicitações.");
+      if(stWatchId===null) stGpsAlternar();
+      stInjetarOfertas();
+      if(stOfertasTimer) clearInterval(stOfertasTimer);
+      stOfertasTimer=setInterval(()=>{ if(window.S.online&&window.S.screen==="r-home") stInjetarOfertas(); },5000);
+    }else{
+      if(stOfertasTimer){clearInterval(stOfertasTimer);stOfertasTimer=null;}
+      if(stWatchId!==null) stGpsAlternar();
+    }
+  }catch(e){ stAbrirPainel(); stErro(stMsgErro(e)); if(window.toast) toast(stMsgErro(e)); }
+}
+document.addEventListener("click",function(e){
+  const acc=e.target.closest("[data-st-aceitar]"), rec=e.target.closest("[data-st-recusar]");
+  if(acc||rec){
+    e.preventDefault(); e.stopPropagation();
+    const ofertaId=(acc||rec).getAttribute(acc?"data-st-aceitar":"data-st-recusar");
+    const solId=acc?acc.getAttribute("data-st-sol"):null;
+    stRpc("responder_oferta",{p_oferta_id:ofertaId,p_aceitar:!!acc}).then(j=>{
+      if(acc){ stSolicitacaoId=solId; localStorage.setItem("st_solicitacao_id",solId);
+        stChegou=false; window.S.request="active"; window.S.activeStep=0; window.go("active");
+        if(window.toast) toast("Solicitação aceita. Vá até a retirada e toque CHEGUEI no painel ou avance aqui.");
+      }else{ if(window.toast) toast("Recusada, sem punição."); window.go("r-home"); stInjetarOfertas(); }
+    }).catch(err=>{ stAbrirPainel(); stErro(stMsgErro(err)); });
+    return;
+  }
+  const btn=e.target.closest("[data-act]"); if(!btn) return;
+  const act=btn.getAttribute("data-act");
+  if(act==="confirm-ride"||act==="confirm-delivery"){
+    e.preventDefault(); e.stopPropagation();
+    stConfirmarNoServidor(act==="confirm-ride"?"ride":"delivery");
+  }else if(act==="toggle-online"){
+    e.preventDefault(); e.stopPropagation();
+    stOnlineIntegrado(!window.S.online);
+  }else if(act==="simulate-request"){
+    e.preventDefault(); e.stopPropagation(); stInjetarOfertas();
+    if(window.toast) toast("Buscando ofertas reais do servidor de teste…");
+  }else if(act==="advance"&&stToken&&stSolicitacaoId){
+    e.preventDefault(); e.stopPropagation();
+    if(!stChegou){
+      const c=stUltimaPos?stUltimaPos.coords:null;
+      stRpc("registrar_cheguei",{p_solicitacao_id:stSolicitacaoId,
+        p_lat:c?c.latitude:null,p_lng:c?c.longitude:null,
+        p_precisao_m:c?Math.round(c.accuracy||0):null})
+      .then(()=>{ stChegou=true; window.S.activeStep=2; window.go("active");
+        if(window.toast) toast("CHEGUEI registrado. Espera só medida, sem cobrança no teste."); })
+      .catch(err=>{ stAbrirPainel(); stErro(stMsgErro(err)); });
+    }else{
+      stRpc("transicao_solicitacao",{p_solicitacao_id:stSolicitacaoId,p_acao:"concluir",p_motivo:null})
+      .then(()=>{ window.S.request=null; window.go("done");
+        if(window.toast) toast("Serviço concluído e creditado na carteira profissional do teste."); })
+      .catch(err=>{ stAbrirPainel(); stErro(stMsgErro(err)); });
+    }
+  }else if(act==="toast-vehicle"){
+    e.preventDefault(); e.stopPropagation(); stAbrirPainel("Cadastre sua placa aqui: tipo, placa, modelo, cor e ano.");
+    const f=document.getElementById("st-veic-placa"); if(f) f.focus();
+    stListarVeiculos();
+  }
+},true);
+
+window.addEventListener("error",e=>{
+ const el=document.getElementById("st-out");
+ if(el){el.style.color="#ff6b6b";el.textContent="ERRO DE TELA: "+e.message;}
+});
 </script>
 </body>
 </html>
