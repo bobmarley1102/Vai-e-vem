@@ -539,12 +539,7 @@ function routeHtml(from, to, fromSub, toSub){
     + '<div class="pt"><div class="rail"><i></i><em></em></div><div><strong>'+from+'</strong>'+(fromSub?'<small>'+fromSub+'</small>':'')+'</div></div>'
     + '<div class="pt"><div class="rail"><i class="dest"></i></div><div><strong>'+to+'</strong>'+(toSub?'<small>'+toSub+'</small>':'')+'</div></div></div>';
 }
-/* internal tariffs — never displayed per-km inside the app screens */
-var TARIFF = {
-  ride:{moto:2.00, carro:3.50},
-  deliveryPF:{moto:2.50, carro:3.50},
-  emp:{economica:{moto:1.90,carro:2.50}, normal:{moto:2.80,carro:3.50}, urgente:{moto:3.50,carro:4.20}}
-};
+/* v6: tarifas vivem no servidor; a tela nao calcula preco local. */
 /* ---------- GPS Etapa 1: endereços (Photon), rota real (OSRM), mapa ----------
    Localização só quando o usuário toca no botão. Sem rastreamento contínuo.
    Nunca inventar distância, rota ou preço: sem rota calculada, sem preço. */
@@ -566,13 +561,75 @@ function routeKm(flow){
   var r = ROUTES[flow].route;
   return r.status==="ok" && r.km!=null ? r.km : null;
 }
-function priceRide(){ var km=routeKm("ride"); return km==null ? null : km * TARIFF.ride[S.vehicle]; }
-function priceDelivery(){
-  var km=routeKm("delivery"); if(km==null) return null;
-  return Math.max(km * TARIFF.deliveryPF[S.vehicle], S.vehicle==="carro" ? 10 : 8);
+/* v6: previa de preco SOMENTE do servidor (prever_preco), a mesma conta
+   da confirmacao (pico + chuva manual com teto + fidelidade do proprio
+   perfil). Nada de km x tarifa local como "preco final": sem login, sem
+   rota ou sem conexao, nenhum valor local e mostrado como final.
+   Cliente ve so o preco final, sem abertura do calculo. */
+var PREV = { cache:{}, inflight:{}, timers:{}, erro:{} };
+function previewParams(flow, mod){
+  var km = routeKm(flow); if(km==null) return null;
+  var tipo = flow==="ride" ? "corrida" : flow==="delivery" ? "entrega_pf" : "entrega_empresarial";
+  var veiculo = flow==="company" ? S.empVehicle : S.vehicle;
+  var modalidade = flow==="company" ? mod : null;
+  var distancia_m = Math.round(km*1000);
+  return { tipo:tipo, veiculo:veiculo, modalidade:modalidade, distancia_m:distancia_m,
+           key:[tipo,veiculo,modalidade||"-",distancia_m].join("|") };
 }
-function priceEmp(mod){ var km=routeKm("company"); return km==null ? null : Math.max(km * TARIFF.emp[mod][S.empVehicle], 8); }
+function previewLogado(){ return !!(window.stLogado && window.stLogado()); }
+function schedulePreview(par){
+  if(!par || !previewLogado() || !window.stPreverPreco) return;
+  if(PREV.inflight[par.key] || PREV.timers[par.key]) return;
+  var erro = PREV.erro[par.key];
+  if(erro && Date.now()-erro.at < 5000) return; /* nao martela sem conexao */
+  PREV.timers[par.key] = setTimeout(function(){
+    delete PREV.timers[par.key];
+    if(PREV.inflight[par.key]) return;
+    PREV.inflight[par.key] = true;
+    window.stPreverPreco(par).then(function(centavos){
+      PREV.cache[par.key] = { centavos:centavos, at:Date.now() };
+      delete PREV.erro[par.key];
+    }).catch(function(e){
+      PREV.erro[par.key] = { at:Date.now(), msg:(e && e.message) || "" };
+      delete PREV.cache[par.key];
+    }).then(function(){
+      delete PREV.inflight[par.key];
+      if(typeof refreshPrices==="function") refreshPrices();
+    });
+  }, 350); /* debounce */
+}
+function serverPrice(flow, mod){
+  var par = previewParams(flow, mod); if(!par) return null;
+  if(!previewLogado()) return null;
+  var c = PREV.cache[par.key];
+  if(!c || Date.now()-c.at > 30000) schedulePreview(par);
+  return c ? c.centavos/100 : null;
+}
+function priceRide(){ return serverPrice("ride"); }
+function priceDelivery(){ return serverPrice("delivery"); }
+function priceEmp(mod){ return serverPrice("company", mod); }
 function priceText(v){ return v==null ? "—" : brl(v); }
+function priceDisplay(flow, mod){
+  var v = flow==="ride" ? priceRide() : flow==="delivery" ? priceDelivery() : priceEmp(mod);
+  if(v!=null) return brl(v);
+  var par = previewParams(flow, mod);
+  if(par && previewLogado() && !PREV.erro[par.key]) return "Calculando preço final…";
+  return "—";
+}
+function priceNote(flow, mod){
+  var par = previewParams(flow, mod);
+  if(!par) return "O preço aparece depois que a rota real for calculada. Sem rota, nenhum valor é inventado.";
+  if(!previewLogado())
+    return "Entre na sua conta no painel de teste (botão “Teste servidor”) para ver o preço final. Sem login, nenhum valor é mostrado como final.";
+  var v = flow==="ride" ? priceRide() : flow==="delivery" ? priceDelivery() : priceEmp(mod);
+  if(v==null && PREV.erro[par.key])
+    return "Não consegui confirmar o preço no servidor agora. Confira a conexão e toque de novo — nenhum valor local é mostrado como final.";
+  if(v==null) return "Calculando preço final…";
+  if(flow==="delivery")
+    return "Uma tarifa só pelo trajeto inteiro" + (S.extraStops ? ", já incluindo a parada adicional" : "") + ". Trocar de veículo atualiza o valor.";
+  if(flow==="company") return "Preço final de cada modalidade, confirmado pelo servidor antes de você solicitar.";
+  return "É este valor que você paga e que o profissional recebe. Sem surpresa depois de confirmar.";
+}
 function kmText(km){ return km.toFixed(1).replace(".",",") + " km"; }
 
 function fetchJson(url, signal){
@@ -1072,8 +1129,8 @@ SCR.ride = function(){
   + '<div class="pad">'
   + addressBlock("ride", "De onde você sai? Rua, bairro, cidade", "Para onde você vai? Rua, bairro, cidade")
   + vehicleSeg()
-  + '<div class="pricebox"><div class="lbl">Preço final</div><div class="val" id="price">'+priceText(priceRide())+'</div>'
-  + '<div class="note" id="price-note">'+(priceRide()==null ? "O preço aparece depois que a rota real for calculada. Sem rota, nenhum valor é inventado." : "É este valor que você paga e que o profissional recebe. Sem surpresa depois de confirmar.")+'</div></div>'
+  + '<div class="pricebox"><div class="lbl">Preço final</div><div class="val" id="price">'+priceDisplay("ride")+'</div>'
+  + '<div class="note" id="price-note">'+priceNote("ride")+'</div></div>'
   + '<div class="card"><div class="kv"><span>Veículo</span><strong>'+(S.vehicle==="moto"?"Moto · 1 passageiro":"Carro")+'</strong></div>'
   + '<div class="kv"><span>Espera no embarque</span><strong>Medida, sem cobrança no teste</strong></div>'
   + '<div class="kv"><span>Pagamento</span><strong>Carteira ou PIX</strong></div></div>'
@@ -1090,8 +1147,8 @@ SCR.delivery = function(){
       ? '<button type="button" class="btn ghost small" data-act="add-stop" style="margin-bottom:14px">'+ic("plus",17)+' Adicionar parada (opcional)</button>'
       : '<button type="button" class="btn ghost small" data-act="del-stop" style="margin-bottom:14px">'+ic("x",17)+' Remover parada adicional</button>')
   + vehicleSeg()
-  + '<div class="pricebox"><div class="lbl">Preço final</div><div class="val" id="price">'+priceText(priceDelivery())+'</div>'
-  + '<div class="note" id="price-note">'+(priceDelivery()==null ? "O preço aparece depois que a rota real for calculada. Sem rota, nenhum valor é inventado." : "Uma tarifa só pelo trajeto inteiro"+(S.extraStops?", já incluindo a parada adicional":"")+". Trocar de veículo atualiza o valor na hora.")+'</div></div>'
+  + '<div class="pricebox"><div class="lbl">Preço final</div><div class="val" id="price">'+priceDisplay("delivery")+'</div>'
+  + '<div class="note" id="price-note">'+priceNote("delivery")+'</div></div>'
   + '<button type="button" class="btn" id="confirm-btn" data-act="confirm-delivery"'+(priceDelivery()==null?' disabled':'')+'>Confirmar entrega</button>'
   + '<p class="hint">Atendimento de entregas comuns das 06h às 23h59, respeitando o horário de cartórios, bancos e estabelecimentos.</p>'
   + '</div>';
@@ -1655,10 +1712,10 @@ SCR.company = function(){
       var on=S.modality===m[0];
       return '<button type="button" class="modcard'+(on?" on":"")+'" data-act="modality" data-v="'+m[0]+'" aria-pressed="'+on+'">'
         + '<span class="top"><strong>'+m[1]+'</strong><span class="pill '+m[3]+'">'+m[4]+'</span>'
-        + '<span class="pr" data-emp-price="'+m[0]+'">'+priceText(priceEmp(m[0]))+'</span></span><p>'+m[2]+'</p></button>';
+        + '<span class="pr" data-emp-price="'+m[0]+'">'+priceDisplay("company", m[0])+'</span></span><p>'+m[2]+'</p></button>';
     }).join("")
   + '<button type="button" class="btn" id="confirm-btn" data-act="confirm-company"'+(priceEmp(S.modality)==null?' disabled':'')+'>'+btnLabel+'</button>'
-  + (priceEmp(S.modality)==null ? '<p class="hint center">O preço de cada modalidade aparece depois que a rota real for calculada.</p>' : '')
+  + '<p class="hint center" id="price-note">'+priceNote("company", S.modality)+'</p>'
   + (B.souDemo==="alfa" ? '<div style="height:10px"></div><button type="button" class="btn ghost" data-go="emp-panel">Ver painel da empresa (Alfa)</button>' : '')
   + '<p class="hint">Sem contrato, nada muda: Econômica, Normal e Urgente com pagamento por entrega. O Contrato Empresarial é uma opção adicional, ao lado.</p>'
   + '</div>';
@@ -2154,21 +2211,18 @@ function startReqTimer(){
 function refreshPrices(){
   var p = document.getElementById("price");
   var val = S.screen==="ride" ? priceRide() : S.screen==="delivery" ? priceDelivery() : null;
-  if(p) p.textContent = priceText(val);
+  if(p && (S.screen==="ride" || S.screen==="delivery"))
+    p.textContent = priceDisplay(S.screen);
   var note = document.getElementById("price-note");
-  if(note && (S.screen==="ride" || S.screen==="delivery")){
-    note.textContent = val==null
-      ? "O preço aparece depois que a rota real for calculada. Sem rota, nenhum valor é inventado."
-      : S.screen==="ride"
-        ? "É este valor que você paga e que o profissional recebe. Sem surpresa depois de confirmar."
-        : "Uma tarifa só pelo trajeto inteiro" + (S.extraStops ? ", já incluindo a parada adicional" : "") + ". Trocar de veículo atualiza o valor na hora.";
-  }
+  if(note && (S.screen==="ride" || S.screen==="delivery" || S.screen==="company"))
+    note.textContent = priceNote(S.screen, S.modality);
   ["economica","normal","urgente"].forEach(function(m){
     var el = document.querySelector('[data-emp-price="'+m+'"]');
-    if(el) el.textContent = priceText(priceEmp(m));
+    if(el) el.textContent = priceDisplay("company", m);
   });
   var btn = document.getElementById("confirm-btn");
   if(btn){
+    /* Confirmar so com previa do servidor casando com os dados atuais. */
     var ok = S.screen==="company" ? priceEmp(S.modality)!=null : val!=null;
     btn.disabled = !ok;
   }
@@ -2705,7 +2759,7 @@ go("welcome");
 
 <button id="st-toggle" type="button" onclick="stAlternarPainel()" aria-label="Abrir ou fechar painel de teste do servidor" style="position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:10001;background:#0f766e;color:#fff;border:1px solid rgba(255,255,255,.65);border-radius:999px;padding:8px 11px;font:600 12px sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);opacity:.94">Teste servidor</button>
 <div id="servidor-teste" style="display:none;position:fixed;left:8px;right:8px;bottom:calc(54px + env(safe-area-inset-bottom,0px));z-index:10000;background:#111;color:#fff;padding:12px;font-family:sans-serif;max-height:72vh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:16px;box-shadow:0 10px 32px rgba(0,0,0,.45)">
-<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><b>VAI E VEM — teste servidor (v5 painel recolhido)</b><button type="button" onclick="stFecharPainel()" style="padding:7px 12px">Fechar</button></div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><b>VAI E VEM — teste servidor (v6 preço do servidor)</b><button type="button" onclick="stFecharPainel()" style="padding:7px 12px">Fechar</button></div>
 <div style="font-size:12px;margin-top:4px">GPS só com app aberto e você online/em serviço. Sem rastreamento em segundo plano nesta versão de teste.</div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
 <input id="st-nome" placeholder="Nome" style="flex:1;min-width:110px;padding:8px">
@@ -2729,6 +2783,13 @@ go("welcome");
 <button onclick="stPerfil('profissional')">Perfil profissional</button>
 <button onclick="stEstado()">Meu estado</button>
 <button onclick="stPreco()">Preço servidor 10 km moto</button>
+</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center">
+<b style="font-size:12px">Chuva manual (admin):</b>
+<button onclick="stChuva(true)">Ligar chuva</button>
+<button onclick="stChuva(false)">Desligar chuva</button>
+<button onclick="stEstadoDinamica()">Estado da dinâmica</button>
+<span id="st-chuva-estado" style="font-size:12px"></span>
 </div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
 <button onclick="stOnline(true)">Ficar online</button>
@@ -2787,7 +2848,7 @@ function stMsgErro(e){
   placa_invalida:"Placa inválida. Use ABC-1234 ou ABC1D23.",
   ano_invalido:"Ano do veículo inválido.", tipo_veiculo_invalido:"Escolha moto ou carro.",
   coordenada_invalida:"Localização inválida. Confira o GPS e tente de novo.",
-  somente_admin:"Despacho no teste é feito pelo administrador.",
+  somente_admin:"Só o administrador pode fazer isso (chuva manual, despacho). Entre com a conta do administrador.",
   profissional_nao_elegivel:"Profissional não está aprovado e online para receber a oferta.",
   solicitacao_nao_ofertavel:"Esta solicitação não está mais disponível para despacho.",
   somente_designado:"Somente o profissional designado pode fazer isso.",
@@ -2801,7 +2862,7 @@ async function stAuth(modo){
   const email=document.getElementById("st-email").value, password=document.getElementById("st-senha").value;
   const j=await stFetch(modo==="signup"?"/auth/v1/signup":"/auth/v1/token?grant_type=password",
     {method:"POST",body:JSON.stringify({email,password})});
-  if(j.access_token){stToken=j.access_token;localStorage.setItem("st_token",stToken);if(j.refresh_token){stRefresh=j.refresh_token;localStorage.setItem("st_refresh",stRefresh);}stOut("Conta conectada ao servidor de teste.");}
+  if(j.access_token){stToken=j.access_token;localStorage.setItem("st_token",stToken);if(j.refresh_token){stRefresh=j.refresh_token;localStorage.setItem("st_refresh",stRefresh);}stOut("Conta conectada ao servidor de teste.");if(window.PREV)PREV.cache={};if(window.refreshPrices)refreshPrices();}
   else stOut("Conta criada. Confirme o e-mail se pedido e toque Entrar.");
  }catch(e){stErro(e)}
 }
@@ -2816,8 +2877,36 @@ async function stPerfil(tipo){
 }
 async function stEstado(){ try{stOut(await stRpc("meu_estado"))}catch(e){stErro(e)} }
 async function stPreco(){
- try{stOut(await stRpc("calcular_preco",{p_tipo:"corrida",p_veiculo:"moto",p_modalidade:null,p_distancia_m:10000,p_pedidos_concluidos:0}))}
- catch(e){stErro(e)}
+ try{stOut(await stRpc("prever_preco",{p_tipo:"corrida",p_veiculo:"moto",p_modalidade:null,p_distancia_m:10000}))}
+ catch(e){stErro(stMsgErro(e))}
+}
+/* v6: previa do preco final direto do servidor (so o final). */
+window.stLogado=()=>!!stToken;
+window.stPreverPreco=async par=>{
+ const j=await stRpc("prever_preco",{p_tipo:par.tipo,p_veiculo:par.veiculo,
+  p_modalidade:par.modalidade,p_distancia_m:par.distancia_m});
+ return j.preco_final_centavos;
+};
+function stMostrarChuva(j){
+ const el=document.getElementById("st-chuva-estado");
+ const txt=j.chuva_manual_ativa?"Chuva LIGADA":"Chuva desligada";
+ if(el) el.textContent=txt+" · dinâmica v"+j.dinamica_versao;
+ return txt;
+}
+async function stEstadoDinamica(){
+ try{ const j=await stRpc("estado_dinamica");
+  stOut(stMostrarChuva(j)+" · pico "+j.pico_percentual+"% · chuva +"
+   +j.chuva_manual_percentual+"% · teto "+j.teto_percentual+"%");
+ }catch(e){ stErro(stMsgErro(e)); }
+}
+async function stChuva(ativa){
+ if(!stToken){ stErro("Entre na conta do administrador para ligar/desligar a chuva."); return; }
+ try{ const j=await stRpc("definir_chuva_manual",{p_ativa:ativa});
+  stOut(stMostrarChuva(j)+(j.repetida?" (já estava assim)":"")
+   +". As próximas prévias já usam o novo estado.");
+  if(window.PREV) PREV.cache={};
+  if(window.refreshPrices) refreshPrices();
+ }catch(e){ stErro(stMsgErro(e)); }
 }
 async function stOnline(on){
  try{
@@ -2979,6 +3068,32 @@ function stRegistrarPushSeConfigurado(){
     {p_plataforma:"android",p_token_fcm:window.__FCM_TOKEN__});
   return Promise.resolve({push_ativo:false,motivo:"firebase_nao_configurado"});
 }
+/* v6: antes de confirmar, reconfere a previa no servidor. Se o preco
+   mudou (horario de pico, chuva ligada/desligada), mostra o novo final
+   e pede nova confirmacao -- nunca confirma por um valor diferente do
+   que estava na tela. */
+async function stGuardPreco(flow){
+  const exibido = flow==="ride" ? window.priceRide()
+    : flow==="delivery" ? window.priceDelivery()
+    : window.priceEmp(window.S.modality);
+  if(exibido==null){
+    if(window.toast) toast(!stToken
+      ? "Entre na sua conta no painel de teste para ver o preço final e confirmar."
+      : "Calculando preço final… aguarde o valor do servidor para confirmar.");
+    if(window.refreshPrices) refreshPrices();
+    return null;
+  }
+  const par = window.previewParams(flow, window.S.modality);
+  const fresco = await window.stPreverPreco(par);
+  if(window.PREV) PREV.cache[par.key]={centavos:fresco,at:Date.now()};
+  if(fresco !== Math.round(exibido*100)){
+    if(window.refreshPrices) refreshPrices();
+    if(window.toast) toast("O preço final atualizou para "+stBrl(fresco)
+      +". Confira o novo valor e toque Confirmar de novo.");
+    return null;
+  }
+  return fresco;
+}
 async function stConfirmarNoServidor(flow){
   const F=window.ROUTES[flow];
   if(!F || !F.route || F.route.status!=="ok" || !F.originPt || !F.destPt){
@@ -2987,6 +3102,8 @@ async function stConfirmarNoServidor(flow){
   }
   if(!stToken){ stAbrirPainel("Entre na conta para confirmar no servidor de teste."); return; }
   try{
+    const precoGuard = await stGuardPreco(flow);
+    if(precoGuard==null) return;
     if(window.toast) toast("Registrando no servidor…");
     const j=await stRpc("criar_solicitacao",{
       p_tipo:flow==="ride"?"corrida":"entrega_pf", p_veiculo:window.S.vehicle, p_modalidade:null,
@@ -2994,11 +3111,13 @@ async function stConfirmarNoServidor(flow){
       p_origem_lat:F.originPt.lat, p_origem_lng:F.originPt.lng,
       p_destino_lat:F.destPt.lat, p_destino_lng:F.destPt.lng,
       p_distancia_rota_m:Math.round(F.route.km*1000),
-      p_chave_idempotencia:"app-v4-"+Date.now(),
+      p_chave_idempotencia:"app-v6-"+Date.now(),
       p_objeto_descricao:null, p_objeto_peso_g:null,
       p_passageiros_qtd:flow==="ride"?1:null});
     stSolicitacaoId=j.solicitacao_id; localStorage.setItem("st_solicitacao_id",stSolicitacaoId);
     stPrecoAtualCentavos=j.preco_final_centavos; stChegou=false;
+    if(j.preco_final_centavos!==precoGuard && window.toast)
+      toast("Preço final confirmado pelo servidor: "+stBrl(j.preco_final_centavos)+".");
     window.S.ordersP.unshift({icon:flow==="ride"?(window.S.vehicle==="moto"?"bike":"car"):"pkg",
       t:flow==="ride"?"Corrida de "+window.S.vehicle:"Entrega",
       d:F.originText+" → "+F.destText+" · aguardando profissional",
@@ -3006,6 +3125,57 @@ async function stConfirmarNoServidor(flow){
     window.go("confirm");
     stInjetarAcompanhamento();
     /* Teste: admin despacha para o proprio profissional se estiver online. */
+    try{
+      const estado=await stRpc("meu_estado");
+      if(estado.eh_admin && estado.perfil_profissional_id && estado.online){
+        await stRpc("despachar_oferta",{p_solicitacao_id:stSolicitacaoId,
+          p_profissional_id:estado.perfil_profissional_id,p_validade_s:300});
+      }
+    }catch(e){ /* fica criada, aguardando despacho */ }
+    stInjetarAcompanhamento();
+  }catch(e){ stAbrirPainel(); stErro(stMsgErro(e)); if(window.toast) toast(stMsgErro(e)); }
+}
+async function stConfirmarEmpresa(){
+  const F=window.ROUTES.company;
+  if(!F || !F.route || F.route.status!=="ok" || !F.originPt || !F.destPt){
+    if(window.toast) toast("A rota ainda não foi calculada — sem rota real, não confirmo nem invento preço.");
+    return;
+  }
+  if(!stToken){ stAbrirPainel("Entre na conta para confirmar no servidor de teste."); return; }
+  try{
+    const precoGuard = await stGuardPreco("company");
+    if(precoGuard==null) return;
+    const modLabel={economica:"Econômica",normal:"Normal",urgente:"Urgente"}[window.S.modality];
+    const alfa = window.bizCompany ? bizCompany("alfa") : null;
+    if(window.B && B.souDemo==="alfa" && alfa && alfa.status==="ativo"){
+      /* Demonstracao de contrato: mesmo fluxo, valor vindo do servidor. */
+      prepareEmpRequest(alfa, modLabel, precoGuard/100,
+        F.destText.trim()||"Destino",
+        window.S.empVehicle==="moto"?"Moto":"Carro", "company", F.originText);
+      return;
+    }
+    if(window.toast) toast("Registrando no servidor…");
+    const j=await stRpc("criar_solicitacao",{
+      p_tipo:"entrega_empresarial", p_veiculo:window.S.empVehicle,
+      p_modalidade:window.S.modality,
+      p_origem_texto:F.originText, p_destino_texto:F.destText,
+      p_origem_lat:F.originPt.lat, p_origem_lng:F.originPt.lng,
+      p_destino_lat:F.destPt.lat, p_destino_lng:F.destPt.lng,
+      p_distancia_rota_m:Math.round(F.route.km*1000),
+      p_chave_idempotencia:"app-v6-emp-"+Date.now(),
+      p_objeto_descricao:null, p_objeto_peso_g:null, p_passageiros_qtd:null});
+    stSolicitacaoId=j.solicitacao_id; localStorage.setItem("st_solicitacao_id",stSolicitacaoId);
+    stPrecoAtualCentavos=j.preco_final_centavos; stChegou=false;
+    if(j.preco_final_centavos!==precoGuard && window.toast)
+      toast("Preço final confirmado pelo servidor: "+stBrl(j.preco_final_centavos)+".");
+    window.S.ordersP.unshift({icon:"building",t:"Entrega empresarial "+modLabel,
+      d:"SOU EMPRESA · pagamento por entrega · aguardando profissional",
+      v:j.preco_final_centavos/100, st:"Aguardando", cls:"amber"});
+    window.S.confirmNote = (window.B && B.souDemo==="sem")
+      ? "<strong>Pagamento por entrega</strong>, como já é hoje para empresa sem contrato. Nada mudou no SOU EMPRESA."
+      : "<strong>Faturamento não liberado</strong>: esta entrega é paga individualmente, como empresa sem contrato.";
+    window.go("confirm");
+    stInjetarAcompanhamento();
     try{
       const estado=await stRpc("meu_estado");
       if(estado.eh_admin && estado.perfil_profissional_id && estado.online){
@@ -3102,6 +3272,9 @@ document.addEventListener("click",function(e){
   if(act==="confirm-ride"||act==="confirm-delivery"){
     e.preventDefault(); e.stopPropagation();
     stConfirmarNoServidor(act==="confirm-ride"?"ride":"delivery");
+  }else if(act==="confirm-company"){
+    e.preventDefault(); e.stopPropagation();
+    stConfirmarEmpresa();
   }else if(act==="toggle-online"){
     e.preventDefault(); e.stopPropagation();
     stOnlineIntegrado(!window.S.online);
