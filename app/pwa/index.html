@@ -1,0 +1,2249 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="theme-color" content="#053b47">
+<meta name="description" content="VAI & VEM — Corridas e entregas do seu jeito. Versão PWA de teste, mesmos modos de operação do protótipo aprovado.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="VAI & VEM">
+
+<title>Protótipo VAI E VEM Integrado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --petrol:#053b47; --petrol2:#075264; --turq:#12b5c9; --turq2:#0a8fa3;
+  --ink:#17313a; --muted:#647982; --line:#e2ecef; --bg:#f4f8f9; --card:#fff;
+  --green:#149a5b; --greenbg:#e5f6ee; --red:#d64545; --redbg:#fdecec;
+  --amber:#b7791f; --amberbg:#fdf3df; --graphite:#2c3a40;
+  --shadow:0 24px 60px rgba(2,32,40,.45);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:
+    radial-gradient(900px 520px at 88% -10%, rgba(18,181,201,.34), transparent 60%),
+    radial-gradient(700px 500px at -10% 110%, rgba(18,181,201,.18), transparent 60%),
+    linear-gradient(150deg,#032730 0%, #053b47 52%, #06414f 100%);
+  color:#eaf6f8; min-height:100dvh;
+  padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+button,[role=button],select,summary,input:not([type=checkbox],[type=radio]){min-height:36px}
+:focus-visible{outline:3px solid rgba(18,181,201,.55); outline-offset:2px}
+
+.layout{max-width:1240px;margin:0 auto;padding:28px 22px 40px;display:grid;grid-template-columns:minmax(320px,460px) 1fr;gap:34px;align-items:start}
+
+/* ---------- Guide (evaluation panel) ---------- */
+.guide{padding-top:10px}
+.badge{display:inline-flex;align-items:center;gap:8px;background:rgba(18,181,201,.16);border:1px solid rgba(18,181,201,.45);color:#a9ecf5;font-weight:800;font-size:12px;letter-spacing:.08em;padding:7px 12px;border-radius:999px}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--turq);display:block}
+.guide h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;margin:18px 0 12px;font-weight:900;letter-spacing:-.02em}
+.guide h1 span{color:var(--turq)}
+.guide .lede{color:#c3dde3;font-size:16px;line-height:1.55;margin:0 0 20px;max-width:44ch}
+.guide h2{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:#8fc6d1;margin:26px 0 10px}
+.scenarios{display:flex;flex-wrap:wrap;gap:8px}
+.scenarios button{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);color:#eaf6f8;border-radius:999px;padding:9px 14px;font-weight:700;font-size:13.5px;min-height:38px}
+.scenarios button:hover{background:rgba(18,181,201,.22);border-color:rgba(18,181,201,.6)}
+.checklist{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.checklist li{display:flex;gap:10px;align-items:center;color:#a9c8cf;font-size:14.5px;font-weight:600}
+.checklist .dot{flex:0 0 22px;width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.28);display:grid;place-items:center;color:transparent}
+.checklist li.done{color:#eaf6f8}
+.checklist li.done .dot{background:var(--green);border-color:var(--green);color:#fff}
+.checklist svg{width:12px;height:12px}
+.notes{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:16px 18px;margin-top:24px}
+.notes p{margin:0 0 10px;color:#c3dde3;font-size:14px;line-height:1.55}
+.notes p:last-child{margin-bottom:0}
+.notes strong{color:#fff}
+details.tariffs{margin-top:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:6px 18px}
+details.tariffs summary{font-weight:800;font-size:14px;padding:12px 0;cursor:pointer;color:#eaf6f8}
+details.tariffs table{width:100%;border-collapse:collapse;font-size:13.5px;color:#c3dde3;margin-bottom:12px}
+details.tariffs td,details.tariffs th{padding:6px 4px;border-top:1px solid rgba(255,255,255,.1);text-align:left}
+details.tariffs th{color:#8fc6d1;font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+details.tariffs .fine{font-size:12.5px;color:#8fc6d1;margin:0 0 14px;line-height:1.5}
+
+/* ---------- Phone ---------- */
+.stage{display:grid;justify-items:center;gap:14px}
+.phone{
+  width:min(402px,100%);height:min(844px,calc(100dvh - 70px));min-height:600px;
+  background:#0b1e24;border-radius:46px;padding:11px;box-shadow:var(--shadow);
+  border:1px solid rgba(255,255,255,.16);position:sticky;top:22px;
+}
+.screen{background:var(--bg);color:var(--ink);border-radius:37px;height:100%;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.statusbar{flex:0 0 auto;display:flex;justify-content:space-between;align-items:center;padding:12px 24px 4px;font-size:13px;font-weight:800;color:var(--ink);background:var(--bg);z-index:5}
+.statusbar .cam{width:96px;height:24px;background:#0b1e24;border-radius:999px}
+.statusbar .sig{display:flex;gap:5px;align-items:center;color:var(--graphite)}
+.view{flex:1 1 auto;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.pad{padding:14px 20px 26px}
+.caption{color:#8fc6d1;font-size:13px;text-align:center;margin:0;max-width:42ch;line-height:1.5}
+
+/* app components */
+.brand{display:flex;align-items:center;gap:10px}
+.brand .mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(140deg,var(--petrol2),var(--turq));display:grid;place-items:center;color:#fff;font-weight:900;font-size:15px;letter-spacing:-.02em}
+.brand .name{font-weight:900;font-size:19px;letter-spacing:.01em;color:var(--petrol)}
+.brand .name b{color:var(--turq2)}
+.brand .sub{font-size:10.5px;color:var(--muted);font-weight:700;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.envtag{margin-left:auto;font-size:11px;font-weight:900;letter-spacing:.07em;padding:6px 10px;border-radius:999px;background:#e2f4f7;color:var(--petrol2);text-transform:uppercase}
+.envtag.pro{background:var(--petrol);color:#a9ecf5}
+h2.title{font-size:24px;font-weight:900;letter-spacing:-.02em;margin:16px 0 6px;color:var(--ink)}
+p.sub{color:var(--muted);font-size:14.5px;line-height:1.5;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;margin-bottom:12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;border:0;border-radius:16px;padding:15px 18px;font-weight:900;font-size:15.5px;min-height:52px;background:linear-gradient(140deg,var(--petrol2),var(--turq2));color:#fff;box-shadow:0 10px 22px rgba(7,82,100,.25)}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:#fff;color:var(--petrol2);border:1.5px solid var(--line);box-shadow:none}
+.btn.green{background:linear-gradient(140deg,#0f7d49,var(--green));box-shadow:0 10px 22px rgba(20,154,91,.28)}
+.btn.danger{background:#fff;color:var(--red);border:1.5px solid #f3c6c6;box-shadow:none}
+.btn.small{padding:11px 14px;min-height:44px;font-size:14px;border-radius:13px}
+.btn[disabled]{opacity:.45;cursor:not-allowed;box-shadow:none}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;font-weight:800;color:var(--graphite);margin:0 0 6px;letter-spacing:.02em}
+.field input,.field select,.field textarea{width:100%;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:13px 14px;font-size:15px;color:var(--ink);min-height:50px}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--turq);box-shadow:0 0 0 3px rgba(18,181,201,.2)}
+.hint{font-size:12.5px;color:var(--muted);line-height:1.5;margin:8px 2px 0}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#e6eff2;border-radius:14px;padding:4px;margin:18px 0 16px}
+.tabs button{border:0;background:transparent;border-radius:11px;padding:11px;font-weight:800;font-size:14px;color:var(--muted);min-height:44px}
+.tabs button.on{background:#fff;color:var(--petrol);box-shadow:0 3px 10px rgba(5,59,71,.12)}
+.choice{display:flex;gap:14px;align-items:center;width:100%;background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:17px 16px;margin-bottom:11px;text-align:left;color:var(--ink)}
+.choice .ic{width:48px;height:48px;flex:0 0 48px;border-radius:15px;background:#e2f4f7;color:var(--petrol2);display:grid;place-items:center}
+.choice.pro{border-color:rgba(18,181,201,.6);background:linear-gradient(140deg,#f2fbfd,#e7f6f9)}
+.choice.pro .ic{background:var(--petrol);color:#a9ecf5}
+.choice strong{display:block;font-size:16.5px;font-weight:900}
+.choice span{display:block;font-size:13px;color:var(--muted);line-height:1.45;margin-top:2px}
+.choice .chev{margin-left:auto;color:#a7bcc2;flex:0 0 auto}
+.linkbtn{display:block;width:100%;background:none;border:0;color:var(--petrol2);font-weight:800;font-size:14px;padding:12px 6px;text-decoration:underline;text-underline-offset:3px}
+.codefield input{letter-spacing:.35em;font-weight:900;font-size:19px;text-align:center}
+.hero{background:linear-gradient(145deg,var(--petrol) 0%,var(--petrol2) 55%,var(--turq2) 130%);color:#fff;border-radius:24px;padding:20px;margin:16px 0 14px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-46px;top:-46px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.1)}
+.hero h2{margin:0 0 6px;font-size:22px;font-weight:900;letter-spacing:-.01em;position:relative;z-index:1}
+.hero p{margin:0;color:#cdeef3;font-size:14px;line-height:1.5;position:relative;z-index:1}
+.searchbox{background:#fff;border:1px solid var(--line);border-radius:18px;padding:6px 14px;margin-bottom:14px}
+.searchbox .line{display:flex;align-items:center;gap:11px;padding:11px 0}
+.searchbox .line+.line{border-top:1px solid var(--line)}
+.pin{flex:0 0 12px;width:12px;height:12px;border-radius:50%;border:3.5px solid var(--turq2)}
+.pin.dest{border-radius:3px;border-color:var(--petrol)}
+.searchbox input{flex:1;border:0;font-size:15px;color:var(--ink);background:transparent;min-height:36px;min-width:0}
+.searchbox input:focus{outline:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:11px;margin-bottom:11px}
+.tile{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:16px 14px;text-align:left;color:var(--ink);min-height:104px}
+.tile .ic{width:42px;height:42px;border-radius:13px;background:#e2f4f7;color:var(--petrol2);display:grid;place-items:center;margin-bottom:10px}
+.tile strong{display:block;font-size:15.5px;font-weight:900}
+.tile span{font-size:12.5px;color:var(--muted);line-height:1.4;display:block;margin-top:2px}
+.tile.wide{width:100%;display:flex;gap:14px;align-items:center;min-height:0;margin-bottom:11px}
+.tile.wide .ic{margin:0;flex:0 0 42px}
+.tile.wide .chev{margin-left:auto;color:var(--muted)}
+.tile.contract{border-color:rgba(18,181,201,.55);background:linear-gradient(140deg,#f2fbfd,#e7f6f9)}
+.sect{font-size:13px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:20px 2px 10px}
+.menu{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;margin-bottom:12px}
+.menu button,.menu .item{display:flex;align-items:center;gap:13px;width:100%;background:#fff;border:0;border-top:1px solid var(--line);padding:15px 16px;text-align:left;font-size:15px;font-weight:700;color:var(--ink);min-height:56px}
+.menu button:first-child,.menu .item:first-child{border-top:0}
+.menu .ic{width:38px;height:38px;flex:0 0 38px;border-radius:12px;background:#eef5f7;color:var(--petrol2);display:grid;place-items:center}
+.menu .chev{margin-left:auto;color:#a7bcc2;flex:0 0 auto}
+.menu small{display:block;font-size:12.5px;color:var(--muted);font-weight:600;margin-top:1px}
+.menu .grow{flex:1;min-width:0}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:900;padding:5px 10px;border-radius:999px;letter-spacing:.03em}
+.pill.green{background:var(--greenbg);color:#0c6e3f}
+.pill.amber{background:var(--amberbg);color:var(--amber)}
+.pill.red{background:var(--redbg);color:var(--red)}
+.pill.blue{background:#e2f4f7;color:var(--petrol2)}
+.pill.grey{background:#eef2f3;color:var(--muted)}
+.avatar{width:56px;height:56px;border-radius:50%;background:linear-gradient(140deg,var(--petrol2),var(--turq));color:#fff;display:grid;place-items:center;font-weight:900;font-size:20px;flex:0 0 56px}
+.profilehead{display:flex;gap:14px;align-items:center;margin:16px 0 14px}
+.profilehead h2{margin:0;font-size:20px;font-weight:900}
+.profilehead p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+.switchcard{background:linear-gradient(145deg,var(--petrol),var(--petrol2));color:#fff;border-radius:22px;padding:18px;margin-bottom:12px}
+.switchcard h3{margin:0 0 5px;font-size:17px;font-weight:900}
+.switchcard p{margin:0 0 14px;color:#cdeef3;font-size:13.5px;line-height:1.5}
+.switchcard .btn{background:#fff;color:var(--petrol);box-shadow:none}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.seg button{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:13px;font-weight:800;font-size:14.5px;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px}
+.seg button.on{border-color:var(--turq);color:var(--petrol);background:#effafd;box-shadow:0 0 0 3px rgba(18,181,201,.16)}
+.pricebox{background:var(--petrol);color:#fff;border-radius:20px;padding:18px;margin:14px 0}
+.pricebox .lbl{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9fd8e2}
+.pricebox .val{font-size:36px;font-weight:900;letter-spacing:-.02em;margin:4px 0 2px}
+.pricebox .note{font-size:13px;color:#cdeef3;line-height:1.5}
+input[type=range]{width:100%;accent-color:var(--turq2);height:36px}
+.kv{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.kv:first-child{border-top:0}
+.kv span{color:var(--muted);font-weight:600}
+.kv strong{text-align:right;font-weight:800}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;gap:13px;position:relative;padding-bottom:20px}
+.steps li:last-child{padding-bottom:2px}
+.steps li::before{content:"";position:absolute;left:15px;top:34px;bottom:0;width:2.5px;background:var(--line);border-radius:2px}
+.steps li:last-child::before{display:none}
+.steps li.done::before{background:var(--green)}
+.steps .n{flex:0 0 32px;width:32px;height:32px;border-radius:50%;background:#e6eff2;color:var(--muted);display:grid;place-items:center;font-weight:900;font-size:13.5px;z-index:1}
+.steps li.done .n{background:var(--green);color:#fff}
+.steps li.now .n{background:var(--turq2);color:#fff;box-shadow:0 0 0 5px rgba(18,181,201,.22)}
+.steps strong{display:block;font-size:15px;padding-top:5px}
+.steps p{margin:2px 0 0;color:var(--muted);font-size:13.5px;line-height:1.5}
+.doc{display:flex;gap:13px;align-items:center;background:#fff;border:1.5px dashed #c4d8de;border-radius:18px;padding:15px;margin-bottom:11px;width:100%;text-align:left;color:var(--ink)}
+.doc .ic{width:44px;height:44px;flex:0 0 44px;border-radius:13px;background:#eef5f7;color:var(--petrol2);display:grid;place-items:center}
+.doc strong{display:block;font-size:15px}
+.doc small{color:var(--muted);font-size:12.5px;line-height:1.45;display:block;margin-top:2px}
+.doc.ok{border-style:solid;border-color:#bfe6d2;background:#f4fbf7}
+.doc.ok .ic{background:var(--greenbg);color:#0c6e3f}
+.doc .st{margin-left:auto;flex:0 0 auto}
+.wallet{background:linear-gradient(145deg,var(--petrol) 0%,var(--petrol2) 60%,var(--turq2) 135%);color:#fff;border-radius:24px;padding:20px;margin:16px 0 14px}
+.wallet .lbl{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#9fd8e2}
+.wallet .bal{font-size:38px;font-weight:900;letter-spacing:-.02em;margin:5px 0 3px}
+.wallet .note{font-size:13px;color:#cdeef3}
+.wallet .split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.wallet .split div{background:rgba(255,255,255,.13);border-radius:14px;padding:11px 13px}
+.wallet .split span{font-size:11.5px;font-weight:700;color:#cdeef3;display:block}
+.wallet .split strong{font-size:16px}
+.mov{display:flex;gap:12px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}
+.mov:first-child{border-top:0;padding-top:2px}
+.mov .ic{width:38px;height:38px;flex:0 0 38px;border-radius:12px;background:#eef5f7;color:var(--petrol2);display:grid;place-items:center}
+.mov strong{font-size:14.5px;display:block}
+.mov small{color:var(--muted);font-size:12.5px}
+.mov .amt{margin-left:auto;font-weight:900;font-size:14.5px;white-space:nowrap}
+.amt.plus{color:var(--green)} .amt.minus{color:var(--ink)}
+.onlinebar{background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px;margin:16px 0 12px;display:flex;align-items:center;gap:14px}
+.onlinebar h3{margin:0;font-size:17px;font-weight:900}
+.onlinebar p{margin:2px 0 0;color:var(--muted);font-size:13px;line-height:1.45}
+.switch{margin-left:auto;flex:0 0 auto;width:68px;height:40px;border-radius:999px;border:0;background:#cfdde1;position:relative;transition:background .2s;min-height:40px}
+.switch::after{content:"";position:absolute;top:4px;left:4px;width:32px;height:32px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.2);transition:left .2s}
+.switch.on{background:var(--green)}
+.switch.on::after{left:32px}
+.request{border:2px solid var(--turq);background:#fff;border-radius:22px;padding:18px;margin-bottom:12px;box-shadow:0 14px 30px rgba(10,143,163,.18)}
+.request .head{display:flex;align-items:center;gap:9px;margin-bottom:12px}
+.request .head strong{font-size:16px;font-weight:900}
+.request .timer{margin-left:auto;font-weight:900;color:var(--turq2);font-variant-numeric:tabular-nums}
+.route{display:grid;gap:0;margin:6px 0 12px}
+.route .pt{display:flex;gap:12px;align-items:flex-start}
+.route .rail{display:flex;flex-direction:column;align-items:center;flex:0 0 14px}
+.route .rail i{width:12px;height:12px;border-radius:50%;border:3.5px solid var(--turq2);display:block;margin-top:3px}
+.route .rail i.dest{border-radius:3px;border-color:var(--petrol)}
+.route .rail em{width:2.5px;height:22px;background:var(--line);display:block}
+.route strong{font-size:14.5px;display:block;line-height:1.35}
+.route small{color:var(--muted);font-size:12.5px}
+.bigprice{font-size:30px;font-weight:900;letter-spacing:-.02em}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 10px;text-align:center}
+.stat strong{display:block;font-size:17px;font-weight:900}
+.stat span{font-size:11.5px;color:var(--muted);font-weight:700;line-height:1.35;display:block;margin-top:2px}
+.stars{display:flex;gap:4px;color:#f2b01e;align-items:center;font-weight:900}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.tags button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;font-weight:700;font-size:13.5px;color:var(--graphite);min-height:40px}
+.tags button.on{border-color:var(--turq);background:#effafd;color:var(--petrol)}
+.mapbox{border-radius:20px;overflow:hidden;border:1px solid var(--line);margin-bottom:12px;background:#e8f1ee}
+.mapbox svg{display:block;width:100%;height:auto}
+.bottomnav{flex:0 0 auto;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:8px 8px calc(10px + env(safe-area-inset-bottom,0px));z-index:5}
+.bottomnav button{border:0;background:transparent;color:#93a9b0;font-weight:800;font-size:11.5px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;border-radius:13px;min-height:52px}
+.bottomnav button.on{color:var(--petrol2)}
+.bottomnav button.on .nic{background:#e2f4f7}
+.bottomnav .nic{width:44px;height:27px;border-radius:999px;display:grid;place-items:center}
+.topbar{display:flex;align-items:center;gap:10px;padding:8px 16px 2px}
+.back{width:42px;height:42px;flex:0 0 42px;border-radius:13px;border:1px solid var(--line);background:#fff;color:var(--petrol);display:grid;place-items:center}
+.topbar h2{font-size:18px;font-weight:900;margin:0;flex:1;min-width:0}
+.toast{position:absolute;left:18px;right:18px;bottom:96px;background:var(--graphite);color:#fff;border-radius:15px;padding:14px 16px;font-size:14px;font-weight:700;line-height:1.45;box-shadow:0 16px 34px rgba(0,0,0,.3);z-index:20;opacity:0;transform:translateY(8px);pointer-events:none;transition:.25s}
+.toast.show{opacity:1;transform:none}
+.alert{display:flex;gap:11px;border-radius:16px;padding:14px 15px;font-size:13.5px;line-height:1.55;margin-bottom:12px;font-weight:600}
+.alert.amber{background:var(--amberbg);color:#7a5410}
+.alert.green{background:var(--greenbg);color:#0c5c36}
+.alert.red{background:var(--redbg);color:#8c2b2b}
+.alert.blue{background:#e2f4f7;color:var(--petrol)}
+.alert svg{flex:0 0 20px;margin-top:1px}
+.bigcheck{width:84px;height:84px;border-radius:50%;background:var(--greenbg);color:var(--green);display:grid;place-items:center;margin:26px auto 16px}
+.center{text-align:center}
+.modcard{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:16px;margin-bottom:11px;width:100%;text-align:left;color:var(--ink)}
+.modcard.on{border-color:var(--turq);background:#effafd;box-shadow:0 0 0 3px rgba(18,181,201,.15)}
+.modcard .top{display:flex;align-items:center;gap:10px}
+.modcard strong{font-size:16px;font-weight:900}
+.modcard .pr{margin-left:auto;font-size:18px;font-weight:900;color:var(--petrol)}
+.modcard p{margin:7px 0 0;color:var(--muted);font-size:13.5px;line-height:1.5}
+.order{display:flex;gap:12px;align-items:center}
+.order .ic{width:44px;height:44px;flex:0 0 44px;border-radius:14px;background:#e2f4f7;color:var(--petrol2);display:grid;place-items:center}
+.order strong{font-size:14.5px;display:block;line-height:1.35}
+.order small{color:var(--muted);font-size:12.5px;line-height:1.45;display:block}
+.order .right{margin-left:auto;text-align:right;flex:0 0 auto}
+.order .right strong{font-size:15px}
+
+.progress{height:12px;border-radius:999px;background:#e6eff2;overflow:hidden;margin:10px 0}
+.progress i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--petrol2),var(--turq));transition:width .3s}
+.progress.warn i{background:linear-gradient(90deg,#d99a26,#f2b01e)}
+.progress.danger i{background:linear-gradient(90deg,#c0392b,var(--red))}
+.limitcard.blocked{border-color:#f3c6c6;background:#fff8f8}
+.demorow{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid var(--line)}
+.demorow:first-child{border-top:0;padding-top:2px}
+.demorow strong{font-size:14.5px}
+.demorow small{color:var(--muted);font-size:12.5px;line-height:1.45;display:block}
+.demorow .rval{font-weight:900;white-space:nowrap}
+.rulelist{margin:0 0 12px;padding-left:20px;color:var(--graphite);font-size:14px;line-height:1.6}
+.locknote{display:flex;gap:10px;background:#eef5f7;border:1px solid var(--line);border-radius:14px;padding:12px 13px;font-size:13px;line-height:1.55;color:var(--graphite);margin:10px 0}
+.locknote svg{flex:0 0 18px;margin-top:1px;color:var(--petrol2)}
+details.hist{margin:10px 0}
+details.hist summary{font-weight:800;font-size:13.5px;color:var(--petrol2);cursor:pointer;padding:6px 0}
+details.hist ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:13px;line-height:1.6}
+.stat .value-over{color:var(--red)}
+.invcard .payline{font-size:13.5px;line-height:1.55;color:var(--graphite);padding:8px 0;border-top:1px solid var(--line)}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr;padding:18px 14px 34px;gap:22px}
+  .guide{order:2;padding-top:0}
+  .stage{order:1}
+  .phone{position:static;height:min(820px,calc(100dvh - 36px));min-height:560px}
+  .guide h1{font-size:31px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="guide">
+    <span class="badge"><i></i>PROTÓTIPO UNIFICADO · INTEGRADO + CONTRATO EMPRESARIAL</span>
+    <h1>Dois cadastros, dois ambientes.<br><span>Um app só.</span></h1>
+    <p class="lede">Ninguém é obrigado a começar como passageiro: dá para criar conta de passageiro por e-mail, conta de profissional direto por WhatsApp, ou ter os dois perfis vinculados e alternar entre os ambientes. E, no ambiente passageiro/empresa, o SOU EMPRESA continua como hoje, com o Contrato Empresarial completo como opção adicional. Toque nas telas do celular para testar cada fluxo.</p>
+
+    <h2>Atalhos para avaliar</h2>
+    <div class="scenarios">
+      <button type="button" data-jump="welcome">1 · Tela inicial</button>
+      <button type="button" data-jump="passenger-only">2 · Passageiro por e-mail</button>
+      <button type="button" data-jump="pro-direct">3 · Profissional direto (WhatsApp)</button>
+      <button type="button" data-jump="become">4 · Torne-se um motorista</button>
+      <button type="button" data-jump="add-passenger">5 · Profissional adiciona passageiro</button>
+      <button type="button" data-jump="linked">6 · Perfis vinculados</button>
+      <button type="button" data-jump="wallets">7 · Carteiras separadas</button>
+      <button type="button" data-jump="sou-empresa">8 · SOU EMPRESA sem contrato</button>
+      <button type="button" data-jump="empresa-contrato">9 · Painel da empresa (contrato)</button>
+      <button type="button" data-jump="limite">10 · Limite de crédito</button>
+      <button type="button" data-jump="admin">11 · Painel administrativo</button>
+    </div>
+
+    <h2>O que o protótipo demonstra</h2>
+    <ul class="checklist" id="checklist"></ul>
+
+    <div class="notes">
+      <p><strong>Vinculação só com confirmação segura de identidade.</strong> Contas nunca são juntadas apenas porque nome, e-mail ou telefone são iguais: é preciso confirmar códigos enviados ao e-mail e ao WhatsApp (na demonstração, <strong>123456</strong> nos dois). Entrar em um perfil não vincula o outro automaticamente.</p>
+      <p><strong>Quem é só profissional não precisa de conta de passageiro</strong> — e quem é só passageiro não precisa de cadastro profissional. A alternância só aparece quando os dois perfis estão vinculados <strong>e</strong> o profissional foi aprovado.</p>
+      <p><strong>Carteiras, históricos, documentos e avaliações nunca se misturam</strong> entre os perfis.</p>
+      <p><strong>Contrato Empresarial dentro do mesmo protótipo:</strong> o SOU EMPRESA não muda para quem não tem contrato (Econômica, Normal, Urgente, pagamento por entrega). Com contrato aprovado associado à conta, o sistema verifica a situação sozinho — ativo libera o faturamento; vencido, suspenso ou não aprovado, não libera. Painel da empresa, painel administrativo, as 5 proteções de fatura e a regra do limite de crédito estão todos aqui dentro. A Alfa (exemplo) está perto do limite de propósito: uma entrega Normal de R$ 21,00 no painel dela atinge exatamente o limite.</p>
+      <p>Nada foi alterado nos APKs atuais: dados de exemplo, que reiniciam ao reabrir. Aprovações aqui são <strong>simuladas e marcadas como simulação</strong>; na versão real, contagem, faturas e aprovações exigem servidor.</p>
+    </div>
+
+    <details class="tariffs">
+      <summary>Tarifas preservadas (conferência interna)</summary>
+      <table>
+        <tr><th>Serviço</th><th>Moto</th><th>Carro</th></tr>
+        <tr><td>Corrida de passageiro</td><td>R$ 2,00/km</td><td>configuração vigente</td></tr>
+        <tr><td>Entrega pessoa física</td><td>R$ 2,50/km</td><td>R$ 3,50/km · mín. R$ 10,00</td></tr>
+        <tr><td>Empresarial Econômica</td><td>R$ 1,90/km</td><td>R$ 2,50/km</td></tr>
+        <tr><td>Empresarial Normal</td><td>R$ 2,80/km</td><td>R$ 3,50/km</td></tr>
+        <tr><td>Empresarial Urgente</td><td>R$ 3,50/km</td><td>R$ 4,20/km</td></tr>
+      </table>
+      <p class="fine">Mínimo empresarial: R$ 8,00. Estes valores por km são só para conferência neste painel — nas telas do app, passageiro e profissional veem apenas o preço final. Sem negociação manual de preço e sem transporte de comida. A funcionalidade de ida e volta não entra nesta etapa.</p>
+    </details>
+  </aside>
+
+  <main class="stage">
+    <div class="phone" aria-label="Protótipo do aplicativo VAI e VEM integrado">
+      <div class="screen">
+        <div class="statusbar" aria-hidden="true">
+          <span id="clock">09:41</span><span class="cam"></span>
+          <span class="sig">
+            <svg width="17" height="11" viewBox="0 0 17 11" fill="currentColor"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.5" y="5" width="3" height="6" rx="1"/><rect x="9" y="2.5" width="3" height="8.5" rx="1"/><rect x="13.5" y="0" width="3" height="11" rx="1" opacity=".35"/></svg>
+            <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x=".7" y=".7" width="20" height="10.6" rx="3.2" stroke="currentColor" opacity=".45"/><rect x="2.2" y="2.2" width="14" height="7.6" rx="1.8" fill="currentColor"/><path d="M23 4v4a2.2 2.2 0 0 0 0-4Z" fill="currentColor" opacity=".45"/></svg>
+          </span>
+        </div>
+        <div class="view" id="view"></div>
+        <div id="navslot"></div>
+        <div class="toast" id="toast" role="status"></div>
+      </div>
+    </div>
+    <p class="caption">Protótipo unificado de avaliação — os APKs atuais do Passageiro e do Profissional continuam como estão.</p>
+  </main>
+</div>
+
+<script>
+"use strict";
+/* ---------- icons (inline SVG, stroke) ---------- */
+var P = {
+  home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/>',
+  receipt:'<path d="M6 2.5h12V21l-2-1.4L14 21l-2-1.4L10 21l-2-1.4L6 21Z"/><path d="M9 7h6M9 11h6"/>',
+  wallet:'<path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v11a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2Z"/><circle cx="16.5" cy="14.5" r="1.3" fill="currentColor" stroke="none"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4.5 21c1.4-3.6 4.2-5.4 7.5-5.4s6.1 1.8 7.5 5.4"/>',
+  car:'<path d="M4 16.5 5.6 9.8A2 2 0 0 1 7.5 8.3h9a2 2 0 0 1 1.9 1.5L20 16.5"/><path d="M3 16.5h18V20h-2.2M3 20h2.2M8.6 20h6.8"/><circle cx="7" cy="17.8" r="1.6"/><circle cx="17" cy="17.8" r="1.6"/><path d="M7 12.5h10"/>',
+  bike:'<circle cx="5.5" cy="17" r="3.4"/><circle cx="18.5" cy="17" r="3.4"/><path d="M5.5 17 9 9.5h4l2.2 4.6M9 9.5 7.6 6H5.4M13 9.5h3.4l2.1 7.5M15.2 14.1h-4.4L8.8 17"/>',
+  pkg:'<path d="M12 2.8 20.5 7v10L12 21.2 3.5 17V7Z"/><path d="M3.5 7 12 11.2 20.5 7M12 11.2v10"/>',
+  building:'<path d="M5 21V4.5A1.5 1.5 0 0 1 6.5 3h7A1.5 1.5 0 0 1 15 4.5V21"/><path d="M15 9h3.5A1.5 1.5 0 0 1 20 10.5V21M3 21h18"/><path d="M8.2 7h1.6M8.2 10.5h1.6M8.2 14h1.6M11.4 7h.01M11.4 10.5h.01"/>',
+  file:'<path d="M6 2.5h8L19 7.5V21a.5.5 0 0 1-.5.5h-12A.5.5 0 0 1 6 21Z"/><path d="M13.5 2.5v5.5H19M9 13h6M9 16.5h6"/>',
+  shield:'<path d="M12 2.8 20 6v6c0 5-3.4 7.9-8 9.2C7.4 19.9 4 17 4 12V6Z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/>',
+  star:'<path d="m12 3 2.7 5.6 6.1.8-4.4 4.2 1.1 6L12 16.7l-5.5 2.9 1.1-6L3.2 9.4l6.1-.8Z"/>',
+  pin:'<path d="M12 21.5S5 15.8 5 9.8a7 7 0 0 1 14 0c0 6-7 11.7-7 11.7Z"/><circle cx="12" cy="9.8" r="2.7"/>',
+  check:'<path d="m4.5 12.5 5 5 10-11"/>',
+  x:'<path d="M5 5l14 14M19 5 5 19"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  bell:'<path d="M6 16.5v-5a6 6 0 0 1 12 0v5l1.6 3H4.4Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/>',
+  gear:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/>',
+  headset:'<path d="M4.5 13a7.5 7.5 0 0 1 15 0"/><rect x="3" y="13" width="4" height="6.5" rx="2"/><rect x="17" y="13" width="4" height="6.5" rx="2"/><path d="M19.5 19.5c0 1.4-1.6 2-4 2"/>',
+  heart:'<path d="M12 20.5S3.5 15.4 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 5.8-8.5 10.9-8.5 10.9Z"/>',
+  swap:'<path d="M4 7.5h13M13.5 3.8 17.2 7.5l-3.7 3.7M20 16.5H7M10.5 12.8 6.8 16.5l3.7 3.7"/>',
+  nav:'<path d="M21 3 10.2 13.8M21 3l-6.8 18-3.4-7.2L3.6 10.4Z"/>',
+  chev:'<path d="m9 5 7 7-7 7"/>',
+  back:'<path d="m15 5-7 7 7 7"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  pix:'<path d="M12 3.5 20.5 12 12 20.5 3.5 12Z"/><circle cx="12" cy="12" r="2.6"/>',
+  alert:'<path d="M12 3.5 22 20H2Z"/><path d="M12 10v4.5M12 17.3h.01"/>',
+  cam:'<path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="14" r="3.4"/>',
+  card:'<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 9.5h19M6 15h4"/>',
+  chart:'<path d="M4 20V10M10 20V4M16 20v-8M21.5 20H2.5"/>',
+  id:'<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><circle cx="8" cy="11" r="2.2"/><path d="M5 16.8c.7-1.6 1.7-2.3 3-2.3s2.3.7 3 2.3M14.5 9.5H19M14.5 13H19"/>'
+};
+function ic(name, size){
+  size = size || 22;
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(P[name]||"")+'</svg>';
+}
+function brl(v){ return v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}); }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+
+/* ---------- state (in-memory only; resets on reopen) ---------- */
+var S = {
+  screen:"welcome", env:"passageiro",
+  hasPassenger:false, hasPro:false, linked:false,
+  loginType:"passageiro", passEntry:"new", proEntry:"direct", linkContext:"",
+  user:{name:"Carlos Jonathan", email:"carlos@exemplo.com", whats:"(11) 90000-0000"},
+  proStatus:"none",           /* none | pending | approved | rejected */
+  proCategory:"moto", docs:{}, online:false,
+  vehicle:"moto", km:8.4, extraStops:0, modality:"normal", empVehicle:"moto",
+  request:null,               /* null | waiting | active */
+  activeStep:0, ratingTags:{},
+  walletP:42.50, walletPro:318.70, walletProPending:64.00,
+  movP:[{t:"Crédito via PIX",d:"Ontem · exemplo",v:50,plus:true},{t:"Corrida de moto",d:"Segunda · exemplo",v:-18.40,plus:false},{t:"Entrega de documentos",d:"Domingo · exemplo",v:-21.00,plus:false}],
+  movPro:[{t:"Entrega empresarial Normal",d:"Hoje · exemplo",v:33.60,plus:true},{t:"Corrida de moto",d:"Hoje · exemplo",v:22.57,plus:true},{t:"Saque via PIX",d:"Ontem · exemplo",v:-200,plus:false}],
+  ordersP:[
+    {icon:"bike",t:"Corrida de moto",d:"Cumbica → Centro de Guarulhos · concluída",v:22.57,st:"Concluída",cls:"green"},
+    {icon:"pkg",t:"Entrega de documentos",d:"Guarulhos → Brás · concluída",v:28.21,st:"Concluída",cls:"green"}
+  ],
+  ordersPro:[
+    {icon:"pkg",t:"Entrega empresarial Normal",d:"Guarulhos → Tatuapé · concluída",v:33.60,st:"Concluída",cls:"green"},
+    {icon:"bike",t:"Corrida de moto",d:"Cumbica → Jardim do Triunfo · concluída",v:22.57,st:"Concluída",cls:"green"}
+  ],
+  seen:{}
+};
+var view = document.getElementById("view");
+var navslot = document.getElementById("navslot");
+var toastEl = document.getElementById("toast");
+var toastTimer = null;
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 3400);
+}
+
+/* ---------- checklist ---------- */
+var CHECKS = [
+  ["welcome","Tela inicial: Passageiro, Profissional e Já tenho conta"],
+  ["passEmail","Cadastro de passageiro por e-mail"],
+  ["proDirect","Cadastro direto de profissional por WhatsApp"],
+  ["becomeDriver","Opção \u201CTorne-se um motorista\u201D no passageiro"],
+  ["addPassenger","Profissional adiciona um perfil de passageiro"],
+  ["switch","Alternância com perfis vinculados e profissional aprovado"],
+  ["separate","Carteiras, históricos, documentos e avaliações separados"],
+  ["souEmpresa","SOU EMPRESA como hoje + verificação automática do contrato"],
+  ["contrato","Contrato Empresarial: solicitação e análise administrativa"],
+  ["painelEmpresa","Painel empresarial: contrato, entregas, faturamento e pagamentos"],
+  ["painelAdmin","Painel administrativo: profissionais, contratos e faturas"],
+  ["protecoes","5 proteções: fatura bloqueada, sem duplicidade, conferência, comprovante, atraso"],
+  ["limite","Limite de crédito: aviso ao admin, individual avisado, só admin libera"]
+];
+function renderChecklist(){
+  document.getElementById("checklist").innerHTML = CHECKS.map(function(c){
+    var done = !!S.seen[c[0]];
+    return '<li class="'+(done?"done":"")+'"><span class="dot">'+ic("check",12)+'</span>'+c[1]+'</li>';
+  }).join("");
+}
+function mark(key){ if(!S.seen[key]){ S.seen[key]=true; renderChecklist(); } }
+
+/* ---------- shared pieces ---------- */
+function brand(envLabel, pro){
+  return '<div class="brand"><div class="mark">V&amp;V</div><div><div class="name">VAI <b>&amp;</b> VEM</div><div class="sub">Corridas e entregas</div></div>'
+    + (envLabel ? '<span class="envtag'+(pro?" pro":"")+'">'+envLabel+'</span>' : '') + '</div>';
+}
+function topbar(title, backTo){
+  return '<div class="topbar"><button type="button" class="back" data-go="'+backTo+'" aria-label="Voltar">'+ic("back",20)+'</button><h2>'+title+'</h2></div>';
+}
+function bottomNav(){
+  if(["welcome","login","signup-passenger","signup-pro","link-confirm","link-info"].indexOf(S.screen)>=0) return "";
+  if(S.screen.indexOf("admin")===0) return "";
+  if(S.env==="passageiro" && !S.hasPassenger) return "";
+  if(S.env==="profissional" && S.proStatus!=="approved") return "";
+  var items = S.env==="passageiro"
+    ? [["p-home","home","Início"],["p-orders","receipt","Pedidos"],["p-wallet","wallet","Carteira"],["p-profile","user","Perfil"]]
+    : [["r-home","home","Início"],["r-orders","receipt","Serviços"],["r-wallet","wallet","Ganhos"],["r-profile","user","Perfil"]];
+  var cur = S.screen;
+  var active = { "p-home":1,"ride":1,"delivery":1,"company":1,"contract":1,"confirm":1,"emp-panel":1,"emp-confirm":1,"emp-demo":1,"emp-invoice":1,
+                 "r-home":1,"active":1,"done":1 };
+  return '<nav class="bottomnav" aria-label="Navegação do ambiente '+(S.env==="passageiro"?"passageiro":"profissional")+'">'
+    + items.map(function(it){
+        var on = (cur===it[0]) || (active[cur] && it[0].slice(2)==="home");
+        return '<button type="button" class="'+(on?"on":"")+'" data-go="'+it[0]+'"><span class="nic">'+ic(it[1],21)+'</span>'+it[2]+'</button>';
+      }).join("") + '</nav>';
+}
+function orderList(list){
+  return '<div class="card" style="padding:6px 16px">' + list.map(function(o){
+    return '<div class="mov"><span class="ic">'+ic(o.icon,20)+'</span><div style="min-width:0"><strong>'+o.t+'</strong><small>'+o.d+'</small></div>'
+      + '<div style="margin-left:auto;text-align:right;flex:0 0 auto"><div class="amt">'+brl(o.v)+'</div><span class="pill '+o.cls+'">'+o.st+'</span></div></div>';
+  }).join("") + '</div>';
+}
+function movList(list){
+  return '<div class="card" style="padding:6px 16px">' + list.map(function(m){
+    return '<div class="mov"><span class="ic">'+ic(m.plus?"plus":"card",19)+'</span><div><strong>'+m.t+'</strong><small>'+m.d+'</small></div>'
+      + '<span class="amt '+(m.plus?"plus":"minus")+'">'+(m.plus?"+":"−")+' '+brl(m.v)+'</span></div>';
+  }).join("") + '</div>';
+}
+function routeHtml(from, to, fromSub, toSub){
+  return '<div class="route">'
+    + '<div class="pt"><div class="rail"><i></i><em></em></div><div><strong>'+from+'</strong>'+(fromSub?'<small>'+fromSub+'</small>':'')+'</div></div>'
+    + '<div class="pt"><div class="rail"><i class="dest"></i></div><div><strong>'+to+'</strong>'+(toSub?'<small>'+toSub+'</small>':'')+'</div></div></div>';
+}
+/* internal tariffs — never displayed per-km inside the app screens */
+var TARIFF = {
+  ride:{moto:2.00, carro:3.50},
+  deliveryPF:{moto:2.50, carro:3.50},
+  emp:{economica:{moto:1.90,carro:2.50}, normal:{moto:2.80,carro:3.50}, urgente:{moto:3.50,carro:4.20}}
+};
+function priceRide(){ return S.km * TARIFF.ride[S.vehicle]; }
+function priceDelivery(){
+  var v = S.km * (1 + S.extraStops*0.45) * TARIFF.deliveryPF[S.vehicle];
+  return Math.max(v, S.vehicle==="carro" ? 10 : 8);
+}
+function priceEmp(mod){ return Math.max(S.km * TARIFF.emp[mod][S.empVehicle], 8); }
+
+/* ---------- screens ---------- */
+var SCR = {};
+
+
+SCR.welcome = function(){
+  mark("welcome");
+  return '<div class="pad">' + brand("")
+  + '<div class="hero"><h2>Corridas e entregas,<br>do seu jeito</h2><p>Crie só a conta que você precisa. Se um dia quiser os dois perfis, eles se vinculam com confirmação segura de identidade.</p></div>'
+  + '<button type="button" class="choice" data-act="start-passenger"><span class="ic">'+ic("user",24)+'</span><span><strong>Criar conta de Passageiro</strong><span>Cadastro por e-mail · pedir corridas e entregas</span></span><span class="chev">'+ic("chev",19)+'</span></button>'
+  + '<button type="button" class="choice pro" data-act="start-pro"><span class="ic">'+ic("bike",24)+'</span><span><strong>Criar conta de Profissional</strong><span>Cadastro direto por WhatsApp · sem precisar ser passageiro antes</span></span><span class="chev">'+ic("chev",19)+'</span></button>'
+  + '<button type="button" class="btn ghost" data-go="login">Já tenho conta</button>'
+  + '<button type="button" class="linkbtn" data-go="link-info">Tenho contas nos dois apps atuais — vincular perfis</button>'
+  + '<div class="card" style="margin-top:8px"><div class="kv"><span>Passageiro</span><strong>E-mail e senha</strong></div>'
+  + '<div class="kv"><span>Profissional</span><strong>WhatsApp e senha</strong></div>'
+  + '<div class="kv"><span>Vinculação dos perfis</span><strong>Só com confirmação segura</strong></div>'
+  + '<div class="kv"><span>Carteiras e históricos</span><strong>Sempre separados</strong></div></div>'
+  + '<p class="hint center">Demonstração: nenhum dado é enviado ou salvo.<br>Os APKs atuais continuam como estão.</p>'
+  + '</div>';
+};
+
+SCR["signup-passenger"] = function(){
+  mark("passEmail");
+  var add = S.passEntry==="add";
+  return topbar(add ? "Adicionar perfil de passageiro" : "Criar conta de Passageiro", add ? "r-profile" : "welcome")
+  + '<div class="pad">'
+  + '<p class="sub" style="margin-top:8px">' + (add
+      ? 'Seu perfil de passageiro terá <strong>carteira, histórico e avaliações próprios</strong> — nada se mistura com seus ganhos e serviços de profissional.'
+      : 'Cadastro por <strong>e-mail</strong>, como no app Passageiro atual. Você não precisa de cadastro profissional para pedir corridas e entregas.') + '</p>'
+  + '<div class="field"><label for="sp-name">Nome completo</label><input id="sp-name" value="'+esc(S.user.name)+'" autocomplete="name"></div>'
+  + '<div class="field"><label for="sp-email">E-mail</label><input id="sp-email" type="email" value="'+esc(S.user.email)+'" autocomplete="email"></div>'
+  + (add ? '' : '<div class="field"><label for="sp-whats">WhatsApp (contato)</label><input id="sp-whats" value="'+esc(S.user.whats)+'" autocomplete="tel"></div>')
+  + '<div class="field"><label for="sp-pass">Senha</label><input id="sp-pass" type="password" value="demonstracao" autocomplete="new-password"></div>'
+  + (add ? '<div class="alert blue">'+ic("shield",20)+'<span>Para vincular este perfil ao seu perfil profissional, o próximo passo é a <strong>confirmação segura de identidade</strong> — não basta o nome ou o telefone serem iguais.</span></div>'
+         : '<div class="field codefield"><label for="sp-code">Código enviado ao seu e-mail</label><input id="sp-code" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code"><p class="hint">Demonstração: digite <strong>123456</strong>.</p></div>')
+  + '<button type="button" class="btn" data-act="'+(add?"add-passenger-continue":"create-passenger")+'">'+(add?"Continuar para confirmação segura":"Criar conta de Passageiro")+'</button>'
+  + (add ? '' : '<p class="hint center" style="margin-top:12px">Depois, se quiser trabalhar, use <strong>“Torne-se um motorista”</strong> dentro do ambiente passageiro.</p>')
+  + '</div>';
+};
+
+SCR["signup-pro"] = function(){
+  mark("proDirect");
+  return topbar("Criar conta de Profissional", "welcome")
+  + '<div class="pad">'
+  + '<p class="sub" style="margin-top:8px">Cadastro <strong>direto por WhatsApp</strong>, como no app Profissional atual — <strong>sem criar conta de passageiro antes</strong>. Depois vêm os dados do veículo, os documentos e a análise administrativa.</p>'
+  + '<div class="field"><label for="sr-name">Nome completo</label><input id="sr-name" value="'+esc(S.user.name)+'" autocomplete="name"></div>'
+  + '<div class="field"><label for="sr-whats">WhatsApp</label><input id="sr-whats" value="'+esc(S.user.whats)+'" autocomplete="tel"></div>'
+  + '<div class="field"><label for="sr-pass">Senha</label><input id="sr-pass" type="password" value="demonstracao" autocomplete="new-password"></div>'
+  + '<div class="sect">Como você vai trabalhar?</div>'
+  + '<div class="seg" role="group" aria-label="Categoria profissional">'
+  + '<button type="button" class="'+(S.proCategory==="moto"?"on":"")+'" data-act="category" data-v="moto">'+ic("bike",20)+' Moto</button>'
+  + '<button type="button" class="'+(S.proCategory==="carro"?"on":"")+'" data-act="category" data-v="carro">'+ic("car",20)+' Carro</button></div>'
+  + '<div class="field codefield"><label for="sr-code">Código enviado ao seu WhatsApp</label><input id="sr-code" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code"><p class="hint">Demonstração: digite <strong>123456</strong>.</p></div>'
+  + '<button type="button" class="btn" data-act="create-pro">Continuar cadastro profissional</button>'
+  + '<p class="hint">O ambiente profissional só é liberado após a aprovação administrativa. Se depois quiser pedir corridas, você adiciona um perfil de passageiro de dentro do ambiente profissional.</p>'
+  + '</div>';
+};
+
+SCR.login = function(){
+  var pass = S.loginType==="passageiro";
+  return topbar("Já tenho conta", "welcome")
+  + '<div class="pad">'
+  + '<p class="sub" style="margin-top:8px">Entre com o cadastro que você já tem. Quem tem os dois perfis <strong>vinculados</strong> alterna entre os ambientes sem sair da conta.</p>'
+  + '<div class="seg" role="group" aria-label="Tipo de conta">'
+  + '<button type="button" class="'+(pass?"on":"")+'" data-act="login-type" data-v="passageiro">'+ic("user",19)+' Passageiro</button>'
+  + '<button type="button" class="'+(!pass?"on":"")+'" data-act="login-type" data-v="profissional">'+ic("bike",19)+' Profissional</button></div>'
+  + (pass
+      ? '<div class="field"><label for="li-email">E-mail</label><input id="li-email" type="email" value="'+esc(S.user.email)+'" autocomplete="email"></div>'
+      : '<div class="field"><label for="li-whats">WhatsApp</label><input id="li-whats" value="'+esc(S.user.whats)+'" autocomplete="tel"></div>')
+  + '<div class="field"><label for="li-pass">Senha</label><input id="li-pass" type="password" value="demonstracao" autocomplete="current-password"></div>'
+  + '<button type="button" class="btn" data-act="enter">'+(pass?"Entrar como passageiro":"Entrar como profissional")+'</button>'
+  + '<div class="alert blue" style="margin-top:14px">'+ic("shield",20)+'<span>Entrar em um perfil <strong>não vincula</strong> o outro automaticamente — mesmo que nome, e-mail ou telefone sejam iguais. A vinculação exige confirmação segura de identidade.</span></div>'
+  + '<p class="hint center">Demonstração com conta de exemplo: nenhum dado é enviado ou salvo.</p>'
+  + '</div>';
+};
+
+SCR["link-info"] = function(){
+  return topbar("Vincular perfis existentes", "welcome")
+  + '<div class="pad">'
+  + '<p class="sub" style="margin-top:8px">Quem já tem conta no Passageiro (e-mail) e no Profissional (WhatsApp) pode vincular os dois perfis no app único — <strong>sem apagar nenhum cadastro</strong> e preservando históricos e dados disponíveis.</p>'
+  + '<div class="alert amber">'+ic("alert",20)+'<span><strong>Não juntamos contas só pela igualdade de nome, e-mail ou telefone.</strong> Isso poderia unir contas de pessoas diferentes.</span></div>'
+  + '<ol class="steps">'
+  + '<li class="now"><span class="n">1</span><div><strong>Entrar nas duas contas</strong><p>Login de passageiro por e-mail e de profissional por WhatsApp.</p></div></li>'
+  + '<li><span class="n">2</span><div><strong>Confirmar os dois canais</strong><p>Código de uso único enviado ao e-mail e código enviado ao WhatsApp.</p></div></li>'
+  + '<li><span class="n">3</span><div><strong>Análise do perfil profissional</strong><p>Documentos e veículo passam pela aprovação administrativa.</p></div></li>'
+  + '<li><span class="n">4</span><div><strong>Alternância liberada</strong><p>Com os perfis vinculados e o profissional aprovado, você troca de ambiente sem sair da conta.</p></div></li>'
+  + '</ol>'
+  + '<button type="button" class="btn" data-act="link-start" data-v="existing">Iniciar confirmação segura</button>'
+  + '<p class="hint">Carteiras, históricos, documentos e avaliações continuam separados depois da vinculação.</p>'
+  + '</div>';
+};
+
+SCR["link-confirm"] = function(){
+  var back = S.linkContext==="add-pro" ? "become"
+           : S.linkContext==="add-passenger" ? "signup-passenger"
+           : S.linkContext==="existing" ? "link-info"
+           : (S.env==="profissional" ? "r-profile" : "p-profile");
+  return topbar("Confirmação segura", back)
+  + '<div class="pad">'
+  + '<div class="hero"><h2>Confirmar que<br>é você mesmo</h2><p>A vinculação dos perfis só acontece depois desta confirmação — nunca apenas porque nome, e-mail ou telefone coincidem.</p></div>'
+  + '<div class="field codefield"><label for="lc-email">Código enviado ao e-mail do passageiro</label><input id="lc-email" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code"></div>'
+  + '<div class="field codefield"><label for="lc-whats">Código enviado ao WhatsApp do profissional</label><input id="lc-whats" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code"><p class="hint">Demonstração: digite <strong>123456</strong> nos dois campos.</p></div>'
+  + '<div class="alert blue">'+ic("shield",20)+'<span>Na versão real: códigos de uso único, prazo curto, limite de tentativas e registro no servidor. O perfil profissional ainda passa pela análise de documentos antes de trabalhar.</span></div>'
+  + '<button type="button" class="btn" data-act="link-confirm">'+ic("shield",18)+' Confirmar identidade e vincular</button>'
+  + '</div>';
+};
+
+SCR["p-home"] = function(){
+  return '<div class="pad">' + brand("Passageiro", false)
+  + '<div class="hero"><h2>Olá, '+esc(S.user.name.split(" ")[0])+' 👋</h2><p>Corrida ou entrega em Guarulhos e região, com o preço final antes de confirmar.</p></div>'
+  + '<div class="searchbox"><div class="line"><span class="pin"></span><input value="Localização atual — Cumbica, Guarulhos" aria-label="De onde você sai"></div>'
+  + '<div class="line"><span class="pin dest"></span><input placeholder="Para onde você vai?" aria-label="Para onde você vai"></div></div>'
+  + '<div class="grid2">'
+  + '<button type="button" class="tile" data-act="ride" data-v="moto"><span class="ic">'+ic("bike")+'</span><strong>Corrida de moto</strong><span>1 passageiro, rápido no trânsito</span></button>'
+  + '<button type="button" class="tile" data-act="ride" data-v="carro"><span class="ic">'+ic("car")+'</span><strong>Corrida de carro</strong><span>Mais conforto para você</span></button>'
+  + '<button type="button" class="tile" data-go="delivery"><span class="ic">'+ic("pkg")+'</span><strong>Entrega</strong><span>Documentos e encomendas, sem comida</span></button>'
+  + '<button type="button" class="tile" data-go="company"><span class="ic">'+ic("building")+'</span><strong>SOU EMPRESA</strong><span>Econômica, Normal e Urgente</span></button>'
+  + '</div>'
+  + '<button type="button" class="tile wide contract" data-go="contract"><span class="ic">'+ic("file")+'</span><span><strong>Contrato Empresarial</strong><span>Faturamento para empresas com contrato aprovado</span></span><span class="chev">'+ic("chev",19)+'</span></button>'
+  + (S.proStatus==="approved" && S.linked
+      ? '<div class="switchcard"><h3>Você também é profissional</h3><p>Perfis vinculados e cadastro aprovado. Alterne de ambiente sem sair da conta — ganhos e histórico ficam separados.</p><button type="button" class="btn small" data-act="switch-pro">'+ic("swap",18)+' Alternar para profissional</button></div>'
+      : S.proStatus==="approved" && S.hasPro && !S.linked
+      ? '<div class="switchcard"><h3>Você também tem um perfil profissional</h3><p>Ele ainda não está vinculado a este perfil. A vinculação exige confirmação segura de identidade — não basta nome, e-mail ou telefone iguais.</p><button type="button" class="btn small" data-act="link-start" data-v="link-existing">'+ic("shield",18)+' Vincular perfis com confirmação segura</button></div>'
+      : S.proStatus==="pending"
+      ? '<div class="alert amber">'+ic("clock",20)+'<span><strong>Cadastro profissional em análise.</strong> Você continua usando o perfil de passageiro normalmente enquanto aguarda.</span></div>'
+      : S.proStatus==="rejected"
+      ? '<div class="alert red">'+ic("alert",20)+'<span><strong>Cadastro profissional não aprovado.</strong> Veja o motivo e corrija no seu perfil — o passageiro continua ativo.</span></div>'
+      : '<div class="switchcard"><h3>Torne-se um motorista</h3><p>Quer fazer corridas e entregas também? Adicione o perfil profissional a esta conta, com confirmação segura e análise de documentos.</p><button type="button" class="btn small" data-go="become">'+ic("bike",18)+' Torne-se um motorista</button></div>')
+  + '<div class="sect">Seus pedidos recentes</div>' + orderList(S.ordersP.slice(0,2))
+  + '</div>';
+};
+
+function vehicleSeg(){
+  return '<div class="seg" role="group" aria-label="Veículo">'
+    + '<button type="button" class="'+(S.vehicle==="moto"?"on":"")+'" data-act="vehicle" data-v="moto">'+ic("bike",20)+' Moto</button>'
+    + '<button type="button" class="'+(S.vehicle==="carro"?"on":"")+'" data-act="vehicle" data-v="carro">'+ic("car",20)+' Carro</button></div>';
+}
+function kmSlider(){
+  return '<div class="field"><label for="km">Distância da rota (exemplo): '+S.km.toFixed(1).replace(".",",")+' km</label>'
+    + '<input id="km" type="range" min="2" max="25" step="0.1" value="'+S.km+'" data-act="km" aria-label="Distância da rota em quilômetros (exemplo)">'
+    + '<p class="hint">No app real, a distância é calculada automaticamente pelos endereços.</p></div>';
+}
+
+SCR.ride = function(){
+  return topbar("Corrida de "+(S.vehicle==="moto"?"moto":"carro"), "p-home")
+  + '<div class="pad">'
+  + '<div class="searchbox"><div class="line"><span class="pin"></span><input value="Localização atual — Cumbica, Guarulhos" aria-label="Origem"></div>'
+  + '<div class="line"><span class="pin dest"></span><input value="Rua São Ludgero — Jardim do Triunfo, Guarulhos" aria-label="Destino"></div></div>'
+  + vehicleSeg() + kmSlider()
+  + '<div class="pricebox"><div class="lbl">Preço final</div><div class="val" id="price">'+brl(priceRide())+'</div>'
+  + '<div class="note">É este valor que você paga e que o profissional recebe. Sem surpresa depois de confirmar.</div></div>'
+  + '<div class="card"><div class="kv"><span>Veículo</span><strong>'+(S.vehicle==="moto"?"Moto · 1 passageiro":"Carro")+'</strong></div>'
+  + '<div class="kv"><span>Espera no embarque</span><strong>2 min grátis</strong></div>'
+  + '<div class="kv"><span>Pagamento</span><strong>Carteira ou PIX</strong></div></div>'
+  + '<button type="button" class="btn" data-act="confirm-ride">Confirmar corrida</button>'
+  + '</div>';
+};
+
+SCR.delivery = function(){
+  return topbar("Entrega", "p-home")
+  + '<div class="pad">'
+  + '<p class="sub" style="margin-top:8px">Documentos, papéis, contratos, correspondências e pequenos objetos. Serviços em cartórios, bancos e comércio — <strong>sem comida</strong> e sem transporte de dinheiro.</p>'
+  + '<div class="searchbox"><div class="line"><span class="pin"></span><input value="Endereço de retirada — Centro, Guarulhos" aria-label="Retirada"></div>'
+  + '<div class="line"><span class="pin dest"></span><input value="Endereço de entrega — Brás, São Paulo" aria-label="Entrega"></div>'
+  + (S.extraStops>0 ? '<div class="line"><span class="pin dest"></span><input value="Parada adicional — Perdizes, São Paulo" aria-label="Parada adicional"></div>' : '')
+  + '</div>'
+  + (S.extraStops===0
+      ? '<button type="button" class="btn ghost small" data-act="add-stop" style="margin-bottom:14px">'+ic("plus",17)+' Adicionar parada (opcional)</button>'
+      : '<button type="button" class="btn ghost small" data-act="del-stop" style="margin-bottom:14px">'+ic("x",17)+' Remover parada adicional</button>')
+  + vehicleSeg() + kmSlider()
+  + '<div class="pricebox"><div class="lbl">Preço final</div><div class="val" id="price">'+brl(priceDelivery())+'</div>'
+  + '<div class="note">Uma tarifa só pelo trajeto inteiro'+(S.extraStops?", já incluindo a parada adicional":"")+'. Trocar de veículo atualiza o valor na hora.</div></div>'
+  + '<button type="button" class="btn" data-act="confirm-delivery">Confirmar entrega</button>'
+  + '<p class="hint">Atendimento de entregas comuns das 06h às 23h59, respeitando o horário de cartórios, bancos e estabelecimentos.</p>'
+  + '</div>';
+};
+
+
+SCR.confirm = function(){
+  return '<div class="pad center">'
+  + '<div class="bigcheck">'+ic("check",40)+'</div>'
+  + '<h2 class="title" style="margin-top:0">Pedido registrado</h2>'
+  + '<p class="sub">Demonstração do protótipo. Na versão integrada, o pedido chega aos profissionais aprovados e online, e você acompanha tudo em Meus pedidos.</p>'
+  + (S.confirmNote ? '<div class="alert blue" style="text-align:left">'+ic("building",20)+'<span>'+S.confirmNote+'</span></div>' : '')
+  + '<button type="button" class="btn" data-go="p-orders">Ver meus pedidos</button>'
+  + '<div style="height:10px"></div><button type="button" class="btn ghost" data-go="p-home">Voltar ao início</button>'
+  + '</div>';
+};
+
+SCR["p-orders"] = function(){
+  mark("separate");
+  return '<div class="pad">' + brand("Passageiro", false)
+  + '<h2 class="title">Meus pedidos</h2><p class="sub">Histórico do perfil de passageiro — separado do histórico profissional.</p>'
+  + orderList(S.ordersP)
+  + '<div class="alert blue">'+ic("shield",20)+'<span>Avaliações como cliente ficam neste perfil e não se misturam com as avaliações de profissional.</span></div>'
+  + '</div>';
+};
+
+SCR["p-wallet"] = function(){
+  mark("separate");
+  return '<div class="pad">' + brand("Passageiro", false)
+  + '<div class="wallet"><div class="lbl">Carteira do passageiro</div><div class="bal">'+brl(S.walletP)+'</div>'
+  + '<div class="note">Saldo só para pagar corridas e entregas. Não se mistura com ganhos profissionais.</div></div>'
+  + '<div class="row"><button type="button" class="btn small" data-act="add-credit">'+ic("pix",18)+' Adicionar via PIX</button>'
+  + '<button type="button" class="btn ghost small" data-act="toast-pay">'+ic("card",18)+' Pagamentos</button></div>'
+  + '<div class="sect">Movimentações</div>' + movList(S.movP)
+  + '<p class="hint">Valores de exemplo. Na versão real, cada operação fica registrada com segurança no servidor.</p>'
+  + '</div>';
+};
+
+SCR["p-profile"] = function(){
+  mark("separate");
+  var proBlock;
+  if(S.proStatus==="approved" && S.linked){
+    proBlock = '<div class="switchcard"><h3>Ambiente profissional liberado</h3><p>Perfis vinculados e profissional aprovado. Alterne quando quiser, sem novo login.</p>'
+      + '<button type="button" class="btn small" data-act="switch-pro">'+ic("swap",18)+' Alternar para profissional</button></div>';
+  } else if(S.proStatus==="approved" && S.hasPro && !S.linked){
+    proBlock = '<div class="switchcard"><h3>Perfil profissional não vinculado</h3><p>Existe um perfil profissional nesta demonstração, mas ele só se junta a este após a confirmação segura de identidade.</p>'
+      + '<button type="button" class="btn small" data-act="link-start" data-v="link-existing">'+ic("shield",18)+' Vincular perfis com confirmação segura</button></div>';
+  } else if(S.proStatus==="pending"){
+    proBlock = '<div class="card"><div style="display:flex;gap:12px;align-items:center"><span class="ic" style="width:42px;height:42px;border-radius:13px;background:var(--amberbg);color:var(--amber);display:grid;place-items:center">'+ic("clock",21)+'</span>'
+      + '<div style="flex:1"><strong style="display:block">Cadastro profissional em análise</strong><small style="color:var(--muted)">Aguardando aprovação administrativa</small></div><span class="pill amber">Em análise</span></div>'
+      + '<div style="height:12px"></div><button type="button" class="btn ghost small" data-go="analysis">Acompanhar análise</button></div>';
+  } else if(S.proStatus==="rejected"){
+    proBlock = '<div class="alert red">'+ic("alert",20)+'<span><strong>Cadastro profissional não aprovado.</strong> Motivo de exemplo: documento ilegível. Você pode corrigir e enviar de novo — o perfil de passageiro continua ativo.</span></div>'
+      + '<button type="button" class="btn" data-go="become" style="margin-bottom:12px">Corrigir e enviar novamente</button>';
+  } else {
+    proBlock = '<div class="switchcard"><h3>Torne-se um motorista</h3><p>Faça corridas e entregas adicionando o perfil profissional a esta conta. A vinculação pede confirmação segura e o cadastro passa por análise antes de liberar o ambiente.</p>'
+      + '<button type="button" class="btn small" data-go="become">'+ic("bike",18)+' Torne-se um motorista</button></div>';
+  }
+  return '<div class="pad">' + brand("Passageiro", false)
+  + '<div class="profilehead"><div class="avatar">'+esc(S.user.name.charAt(0))+'</div><div><h2>'+esc(S.user.name)+'</h2><p>'+esc(S.user.email)+'<br>'+esc(S.user.whats)+'</p></div></div>'
+  + proBlock
+  + '<div class="menu">'
+  + '<button type="button" data-go="p-orders"><span class="ic">'+ic("receipt",20)+'</span><span class="grow">Histórico<span style="display:block;font-size:12.5px;color:var(--muted);font-weight:600">Corridas e entregas como cliente</span></span><span class="chev">'+ic("chev",18)+'</span></button>'
+  + '<button type="button" data-go="p-wallet"><span class="ic">'+ic("wallet",20)+'</span><span class="grow">Carteira e pagamentos</span><span class="chev">'+ic("chev",18)+'</span></button>'
+  + '<button type="button" data-act="toast-ratings-p"><span class="ic">'+ic("star",20)+'</span><span class="grow">Avaliações como cliente<small>Separadas das avaliações de profissional</small></span><span class="stars">'+ic("star",15)+' 4,8</span></button>'
+  + '<button type="button" data-act="toast-loyalty"><span class="ic">'+ic("heart",20)+'</span><span class="grow">Fidelidade<small>Descontos por pedidos concluídos</small></span><span class="pill blue">Ativa</span></button>'
+  + '<button type="button" data-act="toast-support"><span class="ic">'+ic("headset",20)+'</span><span class="grow">Suporte</span><span class="chev">'+ic("chev",18)+'</span></button>'
+  + '<button type="button" data-act="toast-settings"><span class="ic">'+ic("gear",20)+'</span><span class="grow">Configurações do passageiro</span><span class="chev">'+ic("chev",18)+'</span></button>'
+  + '</div>'
+  + '<button type="button" class="btn ghost" data-act="logout">Sair da conta</button>'
+  + '</div>';
+};
+
+/* ----- become professional flow ----- */
+SCR.become = function(){
+  mark("becomeDriver");
+  return topbar("Torne-se um motorista", "p-profile")
+  + '<div class="pad">'
+  + '<div class="hero"><h2>Adicionar o perfil<br>profissional</h2><p>Você continua passageiro e, depois da vinculação confirmada e da aprovação, alterna para trabalhar sem sair da conta.</p></div>'
+  + '<ol class="steps">'
+  + '<li class="done"><span class="n">'+ic("check",15)+'</span><div><strong>Conta de passageiro ativa</strong><p>Cadastro por e-mail, como você já tem.</p></div></li>'
+  + '<li class="now"><span class="n">2</span><div><strong>Confirmação segura de identidade</strong><p>Códigos no e-mail e no WhatsApp. Não vinculamos só por nome, e-mail ou telefone iguais.</p></div></li>'
+  + '<li><span class="n">3</span><div><strong>Cadastro profissional e documentos</strong><p>Dados do veículo, CNH e documentos — separados do perfil de passageiro.</p></div></li>'
+  + '<li><span class="n">4</span><div><strong>Análise e aprovação</strong><p>Só depois da aprovação a alternância para profissional é liberada.</p></div></li>'
+  + '</ol>'
+  + '<div class="sect">Como você vai trabalhar?</div>'
+  + '<div class="seg" role="group" aria-label="Categoria profissional">'
+  + '<button type="button" class="'+(S.proCategory==="moto"?"on":"")+'" data-act="category" data-v="moto">'+ic("bike",20)+' Moto</button>'
+  + '<button type="button" class="'+(S.proCategory==="carro"?"on":"")+'" data-act="category" data-v="carro">'+ic("car",20)+' Carro</button></div>'
+  + '<button type="button" class="btn" data-act="link-start" data-v="add-pro">'+ic("shield",18)+' Começar com confirmação segura</button>'
+  + '<p class="hint">Enquanto o cadastro estiver pendente, em análise ou bloqueado, o perfil de passageiro continua funcionando.</p>'
+  + '</div>';
+};
+
+SCR["pro-form"] = function(){
+  var moto = S.proCategory==="moto";
+  var direct = S.proEntry==="direct";
+  return topbar("Cadastro profissional", direct ? "signup-pro" : "become")
+  + '<div class="pad">'
+  + '<p class="sub" style="margin-top:8px">' + (direct
+      ? 'Cadastro direto por WhatsApp. Você <strong>não tem</strong> perfil de passageiro — e não precisa criar um para trabalhar.'
+      : 'Identidade confirmada e perfis vinculados. Os dados abaixo são só do perfil profissional.') + '</p>'
+  + '<div class="card"><div class="kv"><span>Nome</span><strong>'+esc(S.user.name)+'</strong></div>'
+  + (direct ? '' : '<div class="kv"><span>E-mail do passageiro</span><strong>'+esc(S.user.email)+'</strong></div>')
+  + '<div class="kv"><span>WhatsApp do profissional</span><strong>'+esc(S.user.whats)+'</strong></div>'
+  + '<div class="kv"><span>Categoria</span><strong>'+(moto?"Moto":"Carro")+'</strong></div>'
+  + '<div class="kv"><span>Perfil de passageiro</span><strong>'+(direct?"Não criado (opcional)":"Vinculado com confirmação segura")+'</strong></div></div>'
+  + '<div class="field"><label for="pf-cnh">Categoria da CNH</label><select id="pf-cnh">'
+  + (moto?'<option>A</option><option selected>AB</option>':'<option selected>B</option><option>AB</option>')+'</select></div>'
+  + '<div class="field"><label for="pf-plate">Placa do veículo</label><input id="pf-plate" value="ABC1D23" maxlength="7"></div>'
+  + '<div class="row"><div class="field"><label for="pf-model">'+(moto?"Moto":"Carro")+' (modelo)</label><input id="pf-model" value="'+(moto?"Modelo de exemplo 160":"Modelo de exemplo 1.0")+'"></div>'
+  + '<div class="field"><label for="pf-year">Ano</label><input id="pf-year" value="2023" inputmode="numeric"></div></div>'
+  + '<div class="field"><label for="pf-color">Cor</label><input id="pf-color" value="Preta"></div>'
+  + '<div class="field"><label for="pf-pix">Chave PIX para recebimentos</label><input id="pf-pix" value="profissional@exemplo.com"></div>'
+  + '<button type="button" class="btn" data-go="docs">Continuar para documentos</button>'
+  + '<p class="hint">Demonstração: nada é enviado. Documentos, veículo e ganhos ficam só no perfil profissional.</p>'
+  + '</div>';
+};
+
+var DOCS = [
+  ["cnh","CNH — frente e verso","Documento legível, dentro da validade", "id"],
+  ["selfie","Foto de identificação","Para confirmar que é você", "cam"],
+  ["crlv","Documento do veículo (CRLV)","Vinculado à placa cadastrada", "file"],
+  ["vehicle","Foto do veículo","Placa visível na foto", "cam"]
+];
+SCR.docs = function(){
+  mark("separate");
+  var done = DOCS.filter(function(d){ return S.docs[d[0]]; }).length;
+  return topbar("Documentos", "pro-form")
+  + '<div class="pad">'
+  + '<p class="sub" style="margin-top:8px">Envie os documentos da categoria '+(S.proCategory==="moto"?"moto":"carro")+'. Toque em cada item para simular o anexo.</p>'
+  + DOCS.map(function(d){
+      var ok = !!S.docs[d[0]];
+      return '<button type="button" class="doc'+(ok?" ok":"")+'" data-act="doc" data-v="'+d[0]+'" aria-pressed="'+ok+'">'
+        + '<span class="ic">'+ic(ok?"check":d[3],21)+'</span><span><strong>'+d[1]+'</strong><small>'+d[2]+'</small></span>'
+        + '<span class="st pill '+(ok?"green":"grey")+'">'+(ok?"Anexado":"Anexar")+'</span></button>';
+    }).join("")
+  + '<div class="alert blue">'+ic("shield",20)+'<span>Na versão real, documentos são enviados e guardados com proteção, só para análise administrativa — nunca aparecem para o cliente.</span></div>'
+  + '<button type="button" class="btn" data-act="submit-pro" '+(done<DOCS.length?"disabled":"")+'>Enviar para análise ('+done+'/'+DOCS.length+')</button>'
+  + '</div>';
+};
+
+SCR.analysis = function(){
+  var approved = S.proStatus==="approved", rejected = S.proStatus==="rejected";
+  var mainBtn, secondary;
+  if(approved && S.hasPassenger && S.linked){
+    mainBtn = '<button type="button" class="btn green" data-act="switch-pro">'+ic("swap",18)+' Alternar para profissional</button>';
+  } else if(approved && !S.hasPassenger){
+    mainBtn = '<button type="button" class="btn green" data-act="enter-pro-env">'+ic("bike",18)+' Entrar no ambiente profissional</button>';
+  } else if(approved && S.hasPassenger && !S.linked){
+    mainBtn = '<button type="button" class="btn" data-act="link-start" data-v="link-existing">'+ic("shield",18)+' Vincular perfis com confirmação segura</button>';
+  } else if(rejected){
+    mainBtn = '<button type="button" class="btn" data-act="redo-pro">Corrigir e enviar novamente</button>';
+  } else {
+    mainBtn = '<button type="button" class="btn ghost" data-go="admin">'+ic("shield",18)+' Ver como administrador (simulação)</button>'
+      + '<p class="hint center">É assim que a aprovação aparece do outro lado.<br>Na versão real, só o painel administrativo aprova — nunca o próprio aparelho.</p>';
+  }
+  secondary = S.hasPassenger
+    ? '<button type="button" class="btn ghost" data-act="continue-passenger">Continuar como passageiro</button>'
+    : '<button type="button" class="btn ghost" data-act="logout">Voltar à tela inicial</button>';
+  return topbar("Análise do cadastro", S.hasPassenger ? "p-profile" : "welcome")
+  + '<div class="pad">'
+  + (approved
+      ? '<div class="bigcheck">'+ic("check",40)+'</div><h2 class="title center" style="margin-top:0">Cadastro aprovado!</h2><p class="sub center">'
+        + (S.hasPassenger && S.linked ? 'Perfis vinculados: a alternância entre passageiro e profissional está liberada.'
+          : S.hasPassenger ? 'Falta só vincular os perfis com confirmação segura para alternar entre os ambientes.'
+          : 'Você entra direto no ambiente profissional, sem precisar de conta de passageiro.') + '</p>'
+      : rejected
+      ? '<div class="alert red">'+ic("alert",20)+'<span><strong>Não aprovado nesta análise.</strong> Motivo de exemplo: documento ilegível. Corrija e envie novamente.</span></div>'
+      : '<div class="alert amber">'+ic("clock",20)+'<span><strong>Em análise administrativa.</strong> O ambiente profissional fica bloqueado até a aprovação.'
+        + (S.hasPassenger ? ' Seu perfil de passageiro segue ativo.' : ' Você não precisa de conta de passageiro para aguardar.') + '</span></div>')
+  + '<ol class="steps">'
+  + '<li class="done"><span class="n">'+ic("check",15)+'</span><div><strong>Cadastro enviado</strong><p>'+(S.proEntry==="direct" ? 'Cadastro direto por WhatsApp, dados profissionais e veículo.' : 'Perfil profissional adicionado pelo passageiro, com identidade confirmada.')+'</p></div></li>'
+  + '<li class="done"><span class="n">'+ic("check",15)+'</span><div><strong>Documentos recebidos</strong><p>CNH, identificação e veículo — só no perfil profissional.</p></div></li>'
+  + '<li class="'+(approved?"done":rejected?"":"now")+'"><span class="n">'+(approved?ic("check",15):"3")+'</span><div><strong>Análise administrativa</strong><p>Conferência de documentos e dados do veículo.</p></div></li>'
+  + '<li class="'+(approved?"done":"")+'"><span class="n">'+(approved?ic("check",15):"4")+'</span><div><strong>'+(S.hasPassenger ? 'Alternância entre ambientes' : 'Ambiente profissional liberado')+'</strong><p>'+(S.hasPassenger ? 'Liberada com perfis vinculados e profissional aprovado.' : 'Acesso direto ao ambiente profissional.')+'</p></div></li>'
+  + '</ol>'
+  + mainBtn
+  + '<div style="height:10px"></div>' + secondary
+  + '</div>';
+};
+
+
+/* ----- professional env ----- */
+SCR["r-home"] = function(){
+  var req = "";
+  if(S.request==="waiting"){
+    req = '<div class="request" role="alert"><div class="head"><span class="pill blue">'+ic("bell",13)+' Nova solicitação</span><strong>Entrega</strong><span class="timer" id="req-timer">0:30</span></div>'
+      + routeHtml("Retirada — Centro, Guarulhos","Entrega — Tatuapé, São Paulo","Documento · envelope","Distância total do trajeto: 12,0 km")
+      + '<div style="display:flex;align-items:end;gap:12px;margin-bottom:14px"><div><div class="lbl" style="font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)">Você recebe</div><div class="bigprice">'+brl(33.60)+'</div></div>'
+      + '<span class="pill green" style="margin-left:auto">Mesmo preço do cliente</span></div>'
+      + '<div class="row"><button type="button" class="btn danger" data-act="decline">Recusar</button>'
+      + '<button type="button" class="btn green" data-act="accept">Aceitar</button></div>'
+      + '<p class="hint">Recusar não gera punição: a solicitação continua disponível para outros profissionais.</p></div>';
+  } else if(S.online){
+    req = '<div class="alert green">'+ic("bell",20)+'<span><strong>Você está online.</strong> Solicitações de corrida e entrega aparecem aqui para aceitar ou recusar.</span></div>'
+      + '<button type="button" class="btn ghost small" data-act="simulate-request" style="margin-bottom:12px">'+ic("bell",17)+' Simular chegada de solicitação</button>';
+  } else {
+    req = '<div class="alert blue">'+ic("clock",20)+'<span>Você está <strong>offline</strong>. Fique online para receber corridas e entregas.</span></div>';
+  }
+  return '<div class="pad">' + brand("Profissional", true)
+  + '<div class="onlinebar"><div><h3>'+(S.online?"Online":"Offline")+'</h3><p>'+(S.online?"Recebendo solicitações agora":"Toque para começar a receber")+'</p></div>'
+  + '<button type="button" class="switch'+(S.online?" on":"")+'" data-act="toggle-online" role="switch" aria-checked="'+S.online+'" aria-label="Ficar '+(S.online?"offline":"online")+'"></button></div>'
+  + req
+  + '<div class="stats">'
+  + '<div class="stat"><strong>'+brl(56.17)+'</strong><span>Ganhos de hoje (exemplo)</span></div>'
+  + '<div class="stat"><strong>7</strong><span>Serviços hoje</span></div>'
+  + '<div class="stat"><span class="stars" style="justify-content:center">'+ic("star",16)+' 4,9</span><span>Avaliação profissional</span></div>'
+  + '</div>'
+  + '<div class="sect">Serviços recentes</div>' + orderList(S.ordersPro.slice(0,2))
+  + '</div>';
+};
+
+SCR.active = function(){
+  var steps = ["Ir até a retirada","Confirmar retirada","Ir até a entrega","Concluir entrega"];
+  return topbar("Serviço em andamento", "r-home")
+  + '<div class="pad">'
+  + '<div class="mapbox" role="img" aria-label="Mapa ilustrativo da rota do serviço">'
+  + '<svg viewBox="0 0 360 190"><rect width="360" height="190" fill="#e8f1ee"/>'
+  + '<g stroke="#ffffff" stroke-width="13"><path d="M-10 55 H370"/><path d="M-10 130 H370"/><path d="M70 -10 V200"/><path d="M185 -10 V200"/><path d="M295 -10 V200"/></g>'
+  + '<g stroke="#d3e4dc" stroke-width="6"><path d="M-10 92 H370"/><path d="M128 -10 V200"/><path d="M240 -10 V200"/></g>'
+  + '<path d="M52 150 C110 150 118 78 185 78 S292 52 312 40" fill="none" stroke="#0a8fa3" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 12"/>'
+  + '<circle cx="52" cy="150" r="11" fill="#fff" stroke="#0a8fa3" stroke-width="5"/>'
+  + '<rect x="301" y="29" width="22" height="22" rx="6" fill="#053b47"/>'
+  + '<circle cx="150" cy="96" r="15" fill="#053b47"/><path d="M143 96h14M150 89v14" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'
+  + '</svg></div>'
+  + '<p class="hint" style="margin:-4px 2px 12px">Mapa ilustrativo do protótipo. Na versão real, navegação e acompanhamento ao vivo.</p>'
+  + '<div class="card">' + routeHtml("Retirada — Centro, Guarulhos","Entrega — Tatuapé, São Paulo","Documento · envelope","Você recebe "+brl(33.60)) + '</div>'
+  + '<ol class="steps">' + steps.map(function(t,i){
+      var cls = i<S.activeStep ? "done" : i===S.activeStep ? "now" : "";
+      return '<li class="'+cls+'"><span class="n">'+(i<S.activeStep?ic("check",15):(i+1))+'</span><div><strong>'+t+'</strong></div></li>';
+    }).join("") + '</ol>'
+  + '<button type="button" class="btn green" data-act="advance">'+steps[S.activeStep]+'</button>'
+  + '<div style="height:10px"></div><button type="button" class="btn ghost small" data-act="cancel-service">Problema no serviço / cancelar com justificativa</button>'
+  + '</div>';
+};
+
+SCR.done = function(){
+  var tags = ["Gostei","Bem educado","Bom atendimento","Pontual"];
+  return '<div class="pad center">'
+  + '<div class="bigcheck">'+ic("check",40)+'</div>'
+  + '<h2 class="title" style="margin-top:0">Entrega concluída</h2>'
+  + '<p class="sub">'+brl(33.60)+' entrou na sua <strong>carteira profissional</strong> — separada da carteira de passageiro.</p>'
+  + '<div class="card" style="text-align:left"><strong style="font-size:15px">Como foi o cliente?</strong>'
+  + '<div class="tags">' + tags.map(function(t){
+      return '<button type="button" class="'+(S.ratingTags[t]?"on":"")+'" data-act="tag" data-v="'+t+'" aria-pressed="'+!!S.ratingTags[t]+'">'+t+'</button>';
+    }).join("") + '</div>'
+  + '<p class="hint" style="margin:0">Avaliações de cliente e de profissional são separadas.</p></div>'
+  + '<button type="button" class="btn" data-go="r-wallet">Ver carteira profissional</button>'
+  + '<div style="height:10px"></div><button type="button" class="btn ghost" data-go="r-home">Voltar ao início</button>'
+  + '</div>';
+};
+
+SCR["r-orders"] = function(){
+  mark("separate");
+  return '<div class="pad">' + brand("Profissional", true)
+  + '<h2 class="title">Histórico de serviços</h2><p class="sub">Somente serviços realizados como profissional.</p>'
+  + orderList(S.ordersPro)
+  + '<div class="stats"><div class="stat"><strong>96%</strong><span>Aceitação (exemplo)</span></div>'
+  + '<div class="stat"><strong>2%</strong><span>Cancelamentos</span></div>'
+  + '<div class="stat"><span class="stars" style="justify-content:center">'+ic("star",16)+' 4,9</span><span>Avaliação</span></div></div>'
+  + '<p class="hint">Cancelamentos excepcionais (problema mecânico, segurança, emergência) podem ser justificados com evidências e não geram penalidade automática sem análise.</p>'
+  + '</div>';
+};
+
+SCR["r-wallet"] = function(){
+  mark("separate");
+  return '<div class="pad">' + brand("Profissional", true)
+  + '<div class="wallet"><div class="lbl">Carteira profissional</div><div class="bal">'+brl(S.walletPro)+'</div>'
+  + '<div class="note">Ganhos dos serviços realizados. Nunca se mistura com a carteira de passageiro.</div>'
+  + '<div class="split"><div><span>Disponível para saque</span><strong>'+brl(S.walletPro)+'</strong></div>'
+  + '<div><span>Pendente</span><strong>'+brl(S.walletProPending)+'</strong></div></div></div>'
+  + '<div class="row"><button type="button" class="btn small" data-act="withdraw">'+ic("pix",18)+' Sacar via PIX</button>'
+  + '<button type="button" class="btn ghost small" data-go="r-orders">'+ic("chart",18)+' Relatório</button></div>'
+  + '<div class="sect">Movimentações</div>' + movList(S.movPro)
+  + '<p class="hint">Estrutura preparada para futuras regras de comissão da plataforma — nenhum percentual é aplicado sem definição e aprovação.</p>'
+  + '</div>';
+};
+
+SCR["r-profile"] = function(){
+  mark("separate");
+  return '<div class="pad">' + brand("Profissional", true)
+  + '<div class="profilehead"><div class="avatar">'+esc(S.user.name.charAt(0))+'</div><div><h2>'+esc(S.user.name)+'</h2><p>Profissional aprovado · '+(S.proCategory==="moto"?"Moto":"Carro")+' ABC1D23</p></div></div>'
+  + (S.hasPassenger && S.linked
+      ? '<div class="switchcard"><h3>Ambiente passageiro</h3><p>Perfis vinculados: peça corridas e entregas sem sair da conta e sem novo login.</p><button type="button" class="btn small" data-act="switch-passenger">'+ic("swap",18)+' Alternar para passageiro</button></div>'
+      : S.hasPassenger && !S.linked
+      ? '<div class="switchcard"><h3>Perfil de passageiro não vinculado</h3><p>Ele só se junta a este perfil após a confirmação segura de identidade — não basta nome, e-mail ou telefone iguais.</p><button type="button" class="btn small" data-act="link-start" data-v="link-existing">'+ic("shield",18)+' Vincular perfis com confirmação segura</button></div>'
+      : '<div class="switchcard"><h3>Também quer pedir corrida?</h3><p>Você é só profissional — e pode continuar assim. Se quiser, adicione um perfil de passageiro por e-mail, com carteira e histórico próprios.</p><button type="button" class="btn small" data-act="add-passenger">'+ic("user",18)+' Adicionar perfil de passageiro</button></div>')
+  + '<div class="menu">'
+  + '<button type="button" data-act="toast-vehicle"><span class="ic">'+ic(S.proCategory==="moto"?"bike":"car",20)+'</span><span class="grow">Dados do veículo<small>Modelo de exemplo · ABC1D23 · Preta</small></span><span class="pill green">Aprovado</span></button>'
+  + '<button type="button" data-act="toast-docs"><span class="ic">'+ic("id",20)+'</span><span class="grow">Documentos<small>CNH e documentos verificados</small></span><span class="pill green">Verificado</span></button>'
+  + '<button type="button" data-go="r-orders"><span class="ic">'+ic("star",20)+'</span><span class="grow">Avaliações como profissional<small>Separadas das avaliações de cliente</small></span><span class="stars">'+ic("star",15)+' 4,9</span></button>'
+  + '<button type="button" data-go="r-wallet"><span class="ic">'+ic("pix",20)+'</span><span class="grow">PIX e recebimentos</span><span class="chev">'+ic("chev",18)+'</span></button>'
+  + '<button type="button" data-act="toast-support"><span class="ic">'+ic("headset",20)+'</span><span class="grow">Suporte ao profissional</span><span class="chev">'+ic("chev",18)+'</span></button>'
+  + '<button type="button" data-act="toast-settings-pro"><span class="ic">'+ic("gear",20)+'</span><span class="grow">Configurações do profissional</span><span class="chev">'+ic("chev",18)+'</span></button>'
+  + '</div>'
+  + '<div class="alert blue">'+ic("shield",20)+'<span>O cliente vê apenas seu nome e a placa do veículo. CNH e documentos ficam restritos à verificação.</span></div>'
+  + '<button type="button" class="btn ghost" data-act="logout">Sair da conta</button>'
+  + '</div>';
+};
+
+/* =====================================================================
+   CONTRATO EMPRESARIAL — incorporado do protótipo Teste Contrato
+   Empresarial, dentro do ambiente passageiro/empresa.
+   SOU EMPRESA sem contrato não muda; contrato é opção adicional.
+   Dados de exemplo em memória: reiniciam ao reabrir.
+   ===================================================================== */
+var B = null;
+function parseBR(s){ var p=String(s||"").trim().split("/"); return p.length===3 ? p[2]+"-"+p[1]+"-"+p[0] : ""; }
+function fmtBR(iso){ var p=String(iso||"").split("-"); return p.length===3 ? p[2]+"/"+p[1]+"/"+p[0] : String(iso||""); }
+function addDaysISO(iso, days){
+  var p=iso.split("-"), d=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]));
+  d.setUTCDate(d.getUTCDate()+days); return d.toISOString().slice(0,10);
+}
+function closingISO(year, month, day){
+  var last=new Date(Date.UTC(year,month,0)).getUTCDate(), d=Math.min(day,last);
+  return year+"-"+String(month).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+}
+function nextClosingAfter(iso, day){
+  var p=iso.split("-"), y=+p[0], m=+p[1], cand=closingISO(y,m,day);
+  if(cand<=iso){ m++; if(m>12){ m=1; y++; } cand=closingISO(y,m,day); }
+  return cand;
+}
+function initBiz(){
+  B = {
+    todayISO:"2026-12-14", selectedId:"alfa", souDemo:"sem", deliveryFilter:"todas",
+    adminSearch:"", notifications:[], pendingReq:null, invKey:"", invBack:"emp-panel",
+    confId:"alfa", repId:"alfa", payKey:"", prefill:null, contractSent:"",
+    requests:[{company:"Delta Escritório (exemplo)", person:"Felipe (exemplo)", phone:"(11) 9 0000-0000", closingDay:25, volume:"21 a 50 entregas", need:"Documentos em Guarulhos e São Paulo."}],
+    companies:[
+      { id:"alfa", name:"Alfa Documentos (exemplo)", segment:"Escritório · Guarulhos",
+        responsible:"Marina (exemplo)", closingDay:5, payDays:10, creditLimit:650, startLabel:"06/11/2026",
+        periodLabel:"06/12/2026 a 05/01/2027", periodEndISO:"2027-01-05", nextDueLabel:"15/01/2027", nextDueISO:"2027-01-15", status:"ativo",
+        deliveries:[
+          {code:"E-1041", date:"07/12", from:"Centro, Guarulhos", to:"Cartório — Vila Galvão", modality:"Normal", vehicle:"Moto", value:18.90, status:"concluida"},
+          {code:"E-1048", date:"08/12", from:"Centro, Guarulhos", to:"Banco — Av. Tiradentes", modality:"Normal", vehicle:"Moto", value:25.20, status:"concluida"},
+          {code:"E-1055", date:"09/12", from:"Jardim Cumbica", to:"Centro, Guarulhos", modality:"Econômica", vehicle:"Moto", value:14.00, status:"concluida"},
+          {code:"E-1061", date:"10/12", from:"Centro, Guarulhos", to:"Brás, São Paulo", modality:"Urgente", vehicle:"Moto", value:32.40, status:"concluida"},
+          {code:"E-1064", date:"11/12", from:"Vila Galvão", to:"Shopping Internacional", modality:"Normal", vehicle:"Carro", value:21.00, status:"concluida"},
+          {code:"E-1069", date:"12/12", from:"Centro, Guarulhos", to:"Perdizes, São Paulo", modality:"Normal", vehicle:"Moto", value:28.00, status:"concluida"},
+          {code:"E-1070", date:"12/12", from:"Centro, Guarulhos", to:"Itapegica", modality:"Normal", vehicle:"Moto", value:19.00, status:"cancelada"}
+        ],
+        invoices:[
+          {id:"F-2026-11", period:"06/11/2026 a 05/12/2026", deliveries:23, total:489.50, due:"15/12/2026", status:"aguardando"},
+          {id:"F-2026-10", period:"06/10/2026 a 05/11/2026", deliveries:19, total:412.30, due:"15/11/2026", status:"paga", paidDate:"12/11/2026", method:"Pix"},
+          {id:"F-2026-09", period:"06/09/2026 a 05/10/2026", deliveries:16, total:358.10, due:"15/10/2026", status:"paga", paidDate:"14/10/2026", method:"Transferência"}
+        ]},
+      { id:"beta", name:"Beta Peças (exemplo)", segment:"Autopeças · Cumbica",
+        responsible:"Roberto (exemplo)", closingDay:15, payDays:7, creditLimit:500, startLabel:"16/10/2026",
+        periodLabel:"16/11/2026 a 15/12/2026", periodEndISO:"2026-12-15", nextDueLabel:"22/12/2026", nextDueISO:"2026-12-22", status:"ativo",
+        deliveries:[
+          {code:"E-0987", date:"20/11", from:"Cumbica", to:"Jardim Presidente Dutra", modality:"Normal", vehicle:"Carro", value:42.00, status:"concluida"},
+          {code:"E-1032", date:"03/12", from:"Cumbica", to:"Vila Galvão", modality:"Econômica", vehicle:"Moto", value:35.00, status:"concluida"},
+          {code:"E-1066", date:"10/12", from:"Cumbica", to:"Brás, São Paulo", modality:"Urgente", vehicle:"Carro", value:51.80, status:"concluida"}
+        ],
+        invoices:[
+          {id:"F-2026-10B", period:"16/10/2026 a 15/11/2026", deliveries:11, total:298.40, due:"22/11/2026", status:"paga", paidDate:"21/11/2026", method:"Pix"}
+        ]},
+      { id:"gama", name:"Gama Contábil (exemplo)", segment:"Contabilidade · Guarulhos",
+        responsible:"Paula (exemplo)", closingDay:25, payDays:15, creditLimit:400, startLabel:"26/09/2026",
+        periodLabel:"26/11/2026 a 25/12/2026", periodEndISO:"2026-12-25", nextDueLabel:"09/01/2027", nextDueISO:"2027-01-09", status:"ativo",
+        deliveries:[
+          {code:"E-0995", date:"28/11", from:"Centro, Guarulhos", to:"Receita Federal — Guarulhos", modality:"Normal", vehicle:"Moto", value:16.80, status:"concluida"},
+          {code:"E-1029", date:"05/12", from:"Centro, Guarulhos", to:"Jardim Maia", modality:"Normal", vehicle:"Moto", value:22.40, status:"concluida"},
+          {code:"E-1058", date:"09/12", from:"Centro, Guarulhos", to:"Cartório — Centro", modality:"Econômica", vehicle:"Moto", value:19.60, status:"concluida"},
+          {code:"E-1073", date:"12/12", from:"Centro, Guarulhos", to:"Aeroporto de Guarulhos", modality:"Urgente", vehicle:"Carro", value:27.30, status:"concluida"}
+        ],
+        invoices:[
+          {id:"F-2026-11G", period:"26/10/2026 a 25/11/2026", deliveries:14, total:301.90, due:"10/12/2026", status:"paga", paidDate:"09/12/2026", method:"Boleto"}
+        ]}
+    ]
+  };
+  /* Retrato congelado das faturas de exemplo: fatura gerada = bloqueada. */
+  B.companies.forEach(function(c){
+    c.billingBlocked=false; c.limitOverride=false;
+    c.periodClosingDay=c.closingDay; c.periodPayDays=c.payDays;
+    c.deliveries.forEach(function(d){ d.billedInvoiceId=null; d.billing="contrato"; });
+    c.invoices.forEach(function(inv){
+      inv.dueISO=parseBR(inv.due);
+      inv.issuedLabel=inv.period.split(" a ")[1]||inv.due;
+      inv.closingDayAtIssue=c.closingDay; inv.payDaysAtIssue=c.payDays;
+      inv.items=null;
+      inv.payments=(inv.status==="paga") ? [{date:inv.paidDate, amount:inv.total, method:inv.method,
+        receipt:"comprovante-"+inv.id.toLowerCase()+".pdf (exemplo)", receiptUrl:""}] : [];
+      inv.events=[{date:inv.issuedLabel, label:"Fatura gerada e bloqueada — período, valor e vencimento congelados."}];
+      if(inv.status==="paga") inv.events.push({date:inv.paidDate,
+        label:"Pagamento de "+brl(inv.total)+" registrado via "+inv.method+", com comprovante."});
+      inv.overdueNoted=false;
+    });
+  });
+}
+function bizCompany(id){
+  for(var i=0;i<B.companies.length;i++) if(B.companies[i].id===id) return B.companies[i];
+  return B.companies[0];
+}
+function cDone(c){ return c.deliveries.filter(function(d){ return d.status==="concluida"; }); }
+/* Entrega concluída entra uma vez só: faturada, guarda o nº da fatura. */
+function unbilledDone(c){ return cDone(c).filter(function(d){ return !d.billedInvoiceId && d.billing!=="individual"; }); }
+function individualDone(c){ return cDone(c).filter(function(d){ return d.billing==="individual"; }); }
+function billedDone(c){ return cDone(c).filter(function(d){ return !!d.billedInvoiceId; }); }
+function periodTotal(c){ return Math.round(unbilledDone(c).reduce(function(s,d){ return s+d.value; },0)*100)/100; }
+function paidTotal(inv){ return (inv.payments||[]).reduce(function(s,p){ return s+p.amount; },0); }
+function invBalance(inv){ return Math.max(0, Math.round((inv.total-paidTotal(inv))*100)/100); }
+function isPaid(inv){ return invBalance(inv)<=0; }
+function isOverdue(inv){ return !isPaid(inv) && inv.dueISO && B.todayISO>inv.dueISO; }
+function invoiceStatus(inv){ return isPaid(inv) ? "paga" : (isOverdue(inv) ? "atrasada" : "aguardando"); }
+function openInvoices(c){ return c.invoices.filter(function(inv){ return !isPaid(inv); }); }
+/* Uso do limite = faturas abertas + acumulado do período. Individual e cancelada fora. */
+function creditUsed(c){
+  var open=c.invoices.reduce(function(s,inv){ return s+(isPaid(inv)?0:invBalance(inv)); },0);
+  return Math.round((open+periodTotal(c))*100)/100;
+}
+function creditRemaining(c){ return Math.max(0, Math.round((c.creditLimit-creditUsed(c))*100)/100); }
+function creditPct(c){ return c.creditLimit>0 ? Math.min(100, Math.round(creditUsed(c)/c.creditLimit*100)) : 100; }
+function nextCode(c){
+  var max=1000;
+  c.deliveries.forEach(function(d){ var n=parseInt(String(d.code).replace(/[^0-9]/g,""),10); if(n>max) max=n; });
+  return "E-"+(max+1);
+}
+function notifyAdmin(c, title, detail){
+  B.notifications.unshift({id:"N"+Date.now()+Math.floor(Math.random()*1000), date:fmtBR(B.todayISO),
+    companyId:c.id, title:title, detail:detail, resolved:false, resolvedNote:""});
+}
+/* Atingiu o limite: bloqueia o faturamento contratual e avisa o admin (um aviso por episódio). */
+function triggerLimitBlock(c, reason){
+  if(c.billingBlocked) return false;
+  c.billingBlocked=true; c.limitOverride=false;
+  notifyAdmin(c, "Limite de crédito atingido — "+c.name,
+    reason+" Uso atual "+brl(creditUsed(c))+" de "+brl(c.creditLimit)+
+    ". Novas solicitações não entram no faturamento contratual; a empresa só pode pedir com pagamento individual até você negociar um novo limite ou liberar o faturamento.");
+  return true;
+}
+function resolveNotifications(c, note){
+  B.notifications.forEach(function(n){
+    if(n.companyId===c.id && !n.resolved){ n.resolved=true; n.resolvedNote=note; }
+  });
+}
+/* Passou do vencimento sem pagar: vira atrasada sozinha, mantendo o histórico. */
+function refreshOverdue(){
+  var flipped=[];
+  B.companies.forEach(function(c){
+    c.invoices.forEach(function(inv){
+      if(isOverdue(inv) && !inv.overdueNoted){
+        inv.overdueNoted=true;
+        inv.events.push({date:fmtBR(B.todayISO), label:"Vencimento ("+inv.due+") passou sem pagamento — fatura marcada como atrasada automaticamente."});
+        flipped.push(c.name+" · "+inv.id);
+      } else if(!isOverdue(inv) && inv.overdueNoted && !isPaid(inv)){
+        inv.overdueNoted=false;
+        inv.events.push({date:fmtBR(B.todayISO), label:"Voltou para aguardando pagamento (data de teste ajustada)."});
+      }
+    });
+  });
+  return flipped;
+}
+function invPill(st){
+  if(st==="paga") return '<span class="pill green">Paga</span>';
+  if(st==="atrasada") return '<span class="pill red">Atrasada</span>';
+  return '<span class="pill amber">Aguardando pagamento</span>';
+}
+function deliveryPill(d){
+  if(d.billing==="individual") return '<span class="pill amber">Pagamento individual · fora do contrato</span>';
+  if(d.status==="cancelada") return '<span class="pill red">Cancelada · não conta</span>';
+  if(d.billedInvoiceId) return '<span class="pill grey">Faturada · '+esc(d.billedInvoiceId)+' · não entra de novo</span>';
+  return '<span class="pill green">Concluída · aguardando fechamento</span>';
+}
+function deliveryRowHtml(d){
+  return '<div class="card" style="padding:14px 16px"><div style="display:flex;justify-content:space-between;gap:12px">'
+    + '<strong>'+esc(d.code)+' · '+esc(d.date)+'</strong><strong>'+brl(d.value)+'</strong></div>'
+    + '<p class="hint" style="margin:5px 0 8px">'+esc(d.from)+' → '+esc(d.to)+'<br>'+esc(d.modality)+' · '+esc(d.vehicle)+'</p>'
+    + deliveryPill(d) + '</div>';
+}
+function invoiceCardHtml(c, inv, admin){
+  var st=invoiceStatus(inv), bal=invBalance(inv), received=paidTotal(inv);
+  var payments=(inv.payments||[]).map(function(p){
+    var receipt=p.receiptUrl ? '<a href="'+esc(p.receiptUrl)+'" target="_blank" rel="noopener">'+esc(p.receipt)+'</a>' : esc(p.receipt);
+    return '<div class="payline">Pagamento de <strong>'+brl(p.amount)+'</strong> em '+esc(p.date)+' · '+esc(p.method)+'<br>Comprovante: '+receipt+'</div>';
+  }).join("");
+  var history=(inv.events||[]).map(function(ev){
+    return '<li><strong>'+esc(ev.date)+'</strong> — '+esc(ev.label)+'</li>';
+  }).join("");
+  return '<div class="card invcard"><div style="display:flex;justify-content:space-between;gap:12px">'
+    + '<strong>'+esc(inv.id)+(admin?' · '+esc(c.name):'')+'</strong><strong>'+brl(inv.total)+'</strong></div>'
+    + '<p class="hint" style="margin:5px 0 8px">Período '+esc(inv.period)+'<br>'+inv.deliveries+' entregas · vencimento '+esc(inv.due)+'</p>'
+    + invPill(st)+' <span class="pill grey">Fechada · bloqueada</span>'
+    + (st==="atrasada" ? '<p class="hint" style="color:var(--red);font-weight:800">Em atraso desde '+esc(inv.due)+' · saldo '+brl(bal)+'</p>' : '')
+    + (!isPaid(inv) && received>0 ? '<p class="hint">Recebido '+brl(received)+' · saldo '+brl(bal)+'</p>' : '')
+    + '<div class="locknote">'+ic("shield",18)+'<span>Gerada em '+esc(inv.issuedLabel)+' (fechamento dia '+inv.closingDayAtIssue+', prazo de '+inv.payDaysAtIssue+' dias). Mudar o contrato não altera esta fatura.</span></div>'
+    + payments
+    + '<details class="hist"><summary>Histórico da fatura</summary><ul>'+history+'</ul></details>'
+    + '<div class="row"><button type="button" class="btn ghost small" data-act="inv-view" data-v="'+c.id+'|'+esc(inv.id)+'">Ver demonstrativo</button>'
+    + (admin && !isPaid(inv) ? '<button type="button" class="btn small" data-act="inv-pay" data-v="'+c.id+'|'+esc(inv.id)+'">Registrar pagamento</button>' : '')
+    + '</div></div>';
+}
+function findInvoice(key){
+  var parts=String(key).split("|"), c=bizCompany(parts[0]);
+  for(var i=0;i<c.invoices.length;i++) if(c.invoices[i].id===parts[1]) return {company:c, invoice:c.invoices[i]};
+  return null;
+}
+function addBizDelivery(c, modality, value, destination, vehicle, billing){
+  var d={code:nextCode(c), date:fmtBR(B.todayISO).slice(0,5), from:"Centro, Guarulhos",
+    to:destination, modality:modality, vehicle:vehicle||"Moto", value:value,
+    status:"concluida", billing:billing, billedInvoiceId:null};
+  c.deliveries.push(d);
+  return d;
+}
+/* Prepara a confirmação: verifica contrato e limite antes de confirmar.
+   Bloqueio/aviso só quando o uso atinge o limite; entrega maior que o
+   saldo restante, sem atingir, é individual só ela e não bloqueia. */
+function prepareEmpRequest(c, modality, value, destination, vehicle, back){
+  B.pendingReq={companyId:c.id, modality:modality, value:value, destination:destination, vehicle:vehicle, back:back, justBlocked:false};
+  if(c.status==="ativo" && !c.billingBlocked && !c.limitOverride && creditUsed(c)>=c.creditLimit){
+    B.pendingReq.justBlocked=triggerLimitBlock(c, "O uso atingiu o limite do contrato.");
+  }
+  go("emp-confirm");
+}
+
+/* ----- SOU EMPRESA: como hoje + identificação automática do contrato ----- */
+SCR.company = function(){
+  mark("souEmpresa");
+  var alfa=bizCompany("alfa");
+  var mods=[
+    ["economica","Econômica","Agrupamento opcional de entregas compatíveis, conforme disponibilidade.","blue","Agrupável"],
+    ["normal","Entrega Normal","Entrega individual, sem agrupamento. Documentos, cartórios e bancos.","green","Individual"],
+    ["urgente","Urgente","Entrega individual com prioridade no atendimento.","red","Prioridade"]
+  ];
+  var statusHtml, btnLabel="Solicitar e pagar por entrega";
+  if(B.souDemo==="alfa" && alfa.status==="ativo" && alfa.billingBlocked){
+    statusHtml='<div class="alert red">'+ic("alert",20)+'<span><strong>Alfa identificada · limite de crédito atingido.</strong> Novas entregas não entram no faturamento do contrato. Você pode continuar pedindo com pagamento individual, avisado claramente antes de confirmar. Somente o administrador pode negociar um novo limite ou liberar o faturamento.</span></div>';
+    btnLabel="Continuar para confirmação";
+  } else if(B.souDemo==="alfa" && alfa.status==="ativo"){
+    statusHtml='<div class="alert green">'+ic("check",20)+'<span><strong>Alfa identificada · contrato ativo.</strong> Faturamento liberado conforme o contrato (fechamento dia '+alfa.closingDay+', pagamento '+alfa.payDays+' dias depois). Limite: '+brl(creditUsed(alfa))+' usados de '+brl(alfa.creditLimit)+' · restam '+brl(creditRemaining(alfa))+'.</span></div>';
+    btnLabel="Continuar para confirmação";
+  } else if(B.souDemo==="alfa"){
+    statusHtml='<div class="alert red">'+ic("alert",20)+'<span><strong>Alfa identificada · contrato suspenso.</strong> Faturamento não liberado: a entrega é paga individualmente, como empresa sem contrato, até o administrador reativar.</span></div>';
+  } else if(B.souDemo==="vencido"){
+    statusHtml='<div class="alert red">'+ic("alert",20)+'<span><strong>Contrato vencido.</strong> Faturamento não liberado: pagamento por entrega, como já é hoje, até renovar o contrato com a administração.</span></div>';
+  } else if(B.souDemo==="suspenso"){
+    statusHtml='<div class="alert red">'+ic("alert",20)+'<span><strong>Contrato suspenso.</strong> Faturamento não liberado: pagamento por entrega, como já é hoje, até o administrador reativar.</span></div>';
+  } else if(B.souDemo==="analise"){
+    statusHtml='<div class="alert amber">'+ic("clock",20)+'<span><strong>Solicitação em análise — contrato ainda não aprovado.</strong> Faturamento não liberado: pagamento por entrega, como já é hoje. Solicitar não é aprovação automática de crédito.</span></div>';
+  } else {
+    statusHtml='<div class="alert green">'+ic("check",20)+'<span><strong>Empresa sem contrato: como já é hoje.</strong> Escolhe Econômica, Normal ou Urgente, solicita e paga por entrega. Sem faturamento e sem nenhuma mudança.</span></div>';
+  }
+  return topbar("SOU EMPRESA", "p-home")
+  + '<div class="pad">'
+  + '<p class="sub" style="margin-top:8px">Escolha a modalidade e solicite. O preço final aparece antes de confirmar — e o sistema verifica sozinho se a sua conta tem contrato.</p>'
+  + '<div class="field"><label for="sou-demo">Identificação da empresa (demonstração)</label>'
+  + '<select id="sou-demo">'
+  + '<option value="sem"'+(B.souDemo==="sem"?" selected":"")+'>Sem contrato — pagamento por entrega</option>'
+  + '<option value="alfa"'+(B.souDemo==="alfa"?" selected":"")+'>Alfa Documentos — contrato associado à conta</option>'
+  + '<option value="vencido"'+(B.souDemo==="vencido"?" selected":"")+'>Contrato vencido</option>'
+  + '<option value="suspenso"'+(B.souDemo==="suspenso"?" selected":"")+'>Contrato suspenso</option>'
+  + '<option value="analise"'+(B.souDemo==="analise"?" selected":"")+'>Solicitação em análise (não aprovado)</option>'
+  + '</select><p class="hint">Na versão real, o administrador cadastra a empresa e o contrato aprovado, e o sistema associa o contrato à conta empresarial. Ao entrar aqui, a situação é verificada automaticamente.</p></div>'
+  + statusHtml
+  + '<div class="seg" role="group" aria-label="Veículo da entrega empresarial">'
+  + '<button type="button" class="'+(S.empVehicle==="moto"?"on":"")+'" data-act="emp-vehicle" data-v="moto">'+ic("bike",20)+' Moto</button>'
+  + '<button type="button" class="'+(S.empVehicle==="carro"?"on":"")+'" data-act="emp-vehicle" data-v="carro">'+ic("car",20)+' Carro</button></div>'
+  + kmSlider()
+  + mods.map(function(m){
+      var on=S.modality===m[0];
+      return '<button type="button" class="modcard'+(on?" on":"")+'" data-act="modality" data-v="'+m[0]+'" aria-pressed="'+on+'">'
+        + '<span class="top"><strong>'+m[1]+'</strong><span class="pill '+m[3]+'">'+m[4]+'</span>'
+        + '<span class="pr" data-emp-price="'+m[0]+'">'+brl(priceEmp(m[0]))+'</span></span><p>'+m[2]+'</p></button>';
+    }).join("")
+  + '<div class="field"><label for="co-dest">Destino da entrega</label><input id="co-dest" value="Cartório — Vila Galvão (exemplo)"></div>'
+  + '<button type="button" class="btn" data-act="confirm-company">'+btnLabel+'</button>'
+  + (B.souDemo==="alfa" ? '<div style="height:10px"></div><button type="button" class="btn ghost" data-go="emp-panel">Ver painel da empresa (Alfa)</button>' : '')
+  + '<p class="hint">Sem contrato, nada muda: Econômica, Normal e Urgente com pagamento por entrega. O Contrato Empresarial é uma opção adicional, ao lado.</p>'
+  + '</div>';
+};
+
+/* ----- confirmação da solicitação empresarial (contrato x individual) ----- */
+SCR["emp-confirm"] = function(){
+  var r=B.pendingReq;
+  if(!r) return '<div class="pad"><p class="sub">Nenhuma solicitação em confirmação.</p><button type="button" class="btn" data-go="company">Voltar ao SOU EMPRESA</button></div>';
+  var c=bizCompany(r.companyId);
+  var used=creditUsed(c), remaining=creditRemaining(c);
+  var fits=c.status==="ativo" && !c.billingBlocked && (c.limitOverride || used+r.value<=c.creditLimit);
+  if(!fits) mark("limite");
+  var summary='<div class="card"><div class="demorow"><div><strong>'+esc(r.modality)+' · '+esc(r.vehicle)+'</strong>'
+    + '<small>Centro, Guarulhos → '+esc(r.destination)+'</small></div><span class="rval">'+brl(r.value)+'</span></div>'
+    + '<div class="kv"><span>Limite de crédito</span><strong>'+brl(used)+' de '+brl(c.creditLimit)+' · restam '+brl(remaining)+'</strong></div></div>';
+  var body;
+  if(fits){
+    body='<div class="alert green">'+ic("check",20)+'<span><strong>Esta entrega entrará no faturamento do contrato.</strong> '
+      + (c.limitOverride
+          ? 'Liberação excepcional do administrador para esta solicitação. Depois dela, o limite volta a valer.'
+          : 'Uso do limite após esta entrega: '+brl(used+r.value)+' de '+brl(c.creditLimit)+' (restam '+brl(Math.max(0,c.creditLimit-used-r.value))+').')
+      + '</span></div>'
+      + '<p class="hint" style="margin-bottom:14px">Neste protótipo, confirmar também simula a entrega concluída, para você ver a contagem do período e do limite.</p>'
+      + '<button type="button" class="btn green" data-act="emp-confirm-contract">Confirmar no contrato</button>';
+  } else {
+    body='<div class="alert red">'+ic("alert",20)+'<span><strong>Pagamento individual — esta entrega NÃO será pelo contrato.</strong> '
+      + (used>=c.creditLimit
+          ? 'O limite de '+brl(c.creditLimit)+' foi atingido (uso atual '+brl(used)+'). '
+          : 'Restam apenas '+brl(remaining)+' do limite de '+brl(c.creditLimit)+' (uso atual '+brl(used)+'), menos que o valor desta entrega. ')
+      + 'Se confirmar, você paga <strong>'+brl(r.value)+' individualmente</strong> por esta entrega, fora do faturamento contratual.</span></div>'
+      + '<ul class="rulelist">'
+      + (c.billingBlocked
+          ? '<li>'+(r.justBlocked ? 'O administrador foi <strong>avisado automaticamente agora</strong>.' : 'O administrador já foi <strong>avisado automaticamente</strong> quando o limite foi atingido.')+'</li>'
+            + '<li>As entregas já concluídas e registradas antes do bloqueio <strong>continuam no faturamento do período</strong> ('+brl(periodTotal(c))+' até agora).</li>'
+            + '<li>Você pode continuar solicitando entregas com pagamento individual.</li>'
+            + '<li>Somente o administrador pode negociar um novo limite ou liberar o faturamento contratual.</li>'
+          : '<li>O limite <strong>ainda não foi atingido</strong>: o faturamento contratual <strong>não foi bloqueado</strong> por esta solicitação.</li>'
+            + '<li>Uma entrega menor, que caiba nos <strong>'+brl(remaining)+' restantes</strong>, continua entrando no contrato normalmente.</li>'
+            + '<li>As entregas já registradas <strong>continuam no faturamento do período</strong> ('+brl(periodTotal(c))+' até agora).</li>'
+            + '<li>Para esta entrega entrar no contrato, somente o administrador pode negociar e autorizar um limite maior.</li>')
+      + '</ul>'
+      + '<button type="button" class="btn" data-act="emp-confirm-individual">Confirmar pagamento individual</button>';
+  }
+  return topbar("Confirmar solicitação", r.back)
+  + '<div class="pad">'
+  + '<p class="sub" style="margin-top:8px">'+esc(c.name)+' · '
+  + (fits ? 'contrato identificado automaticamente.' : (c.billingBlocked ? 'faturamento contratual bloqueado pelo limite.' : 'esta entrega não cabe no saldo do limite.'))
+  + '</p>' + summary + body
+  + '<div style="height:10px"></div><button type="button" class="btn ghost" data-act="emp-cancel">Não confirmar</button>'
+  + '</div>';
+};
+
+/* ----- Contrato Empresarial: solicitação (opção adicional) ----- */
+SCR.contract = function(){
+  mark("contrato");
+  return topbar("Contrato Empresarial", "p-home")
+  + '<div class="pad">'
+  + '<p class="sub" style="margin-top:8px">Opção adicional ao SOU EMPRESA, que continua como está. A empresa solicita uma proposta, a administração analisa e, após aprovação e formalização, o contrato é associado à conta empresarial e o faturamento é habilitado.</p>'
+  + '<div class="alert blue">'+ic("shield",20)+'<span>Solicitar contrato <strong>não é aprovação automática de crédito</strong>. Valores, fechamento, prazo de pagamento e limite são definidos individualmente no contrato de cada empresa.</span></div>'
+  + (B.contractSent ? '<div class="alert green">'+ic("check",20)+'<span><strong>Solicitação de '+esc(B.contractSent)+' registrada (demonstração).</strong> Ela já aparece na análise do painel administrativo simulado.</span></div>' : '')
+  + '<div class="field"><label for="c-name">Empresa</label><input id="c-name" value="Empresa de exemplo LTDA"></div>'
+  + '<div class="row"><div class="field"><label for="c-person">Responsável</label><input id="c-person" value="Nome de exemplo"></div>'
+  + '<div class="field"><label for="c-phone">WhatsApp</label><input id="c-phone" value="(11) 9 0000-0000" autocomplete="tel"></div></div>'
+  + '<div class="field"><label for="c-vol">Volume estimado de entregas por mês</label><select id="c-vol"><option>Até 20 entregas</option><option selected>21 a 50 entregas</option><option>51 a 100 entregas</option><option>Mais de 100 entregas</option></select></div>'
+  + '<div class="field"><label for="c-closing">Fechamento preferido</label><select id="c-closing"><option value="5">Dia 5 de cada mês</option><option value="15">Dia 15 de cada mês</option><option value="25" selected>Dia 25 de cada mês</option><option value="30">Dia 30 de cada mês</option><option value="">Combinar depois</option></select>'
+  + '<p class="hint">O prazo de pagamento também é combinado empresa por empresa, no contrato.</p></div>'
+  + '<div class="field"><label for="c-need">O que a empresa precisa?</label><textarea id="c-need" rows="3">Documentos e encomendas em Guarulhos e São Paulo, com fechamento mensal.</textarea></div>'
+  + '<button type="button" class="btn" data-act="send-contract">Enviar solicitação de contrato</button>'
+  + '<div class="sect">Como funciona depois da aprovação</div>'
+  + '<div class="card"><div class="kv"><span>Identificação</span><strong>Contrato associado à conta empresarial</strong></div>'
+  + '<div class="kv"><span>Verificação</span><strong>Automática ao entrar no SOU EMPRESA</strong></div>'
+  + '<div class="kv"><span>Fechamento e vencimento</span><strong>Calendário próprio do contrato</strong></div>'
+  + '<div class="kv"><span>Entram na fatura</span><strong>Só entregas concluídas, uma vez cada</strong></div>'
+  + '<div class="kv"><span>Antes de fechar</span><strong>Demonstrativo para conferência</strong></div>'
+  + '<div class="kv"><span>Fatura fechada</span><strong>Bloqueada, sem alteração retroativa</strong></div>'
+  + '<div class="kv"><span>Limite de crédito</span><strong>Uso e saldo visíveis para a empresa</strong></div></div>'
+  + '<button type="button" class="btn ghost" data-go="emp-panel">Já tenho contrato — ver painel da empresa (exemplo)</button>'
+  + '<button type="button" class="linkbtn" data-go="admin">Ver análise no painel administrativo (simulação)</button>'
+  + '</div>';
+};
+
+/* ----- painel empresarial ----- */
+var MOD_PRICES={"Econômica":12.60, "Normal":21.00, "Urgente":32.40};
+SCR["emp-panel"] = function(){
+  mark("painelEmpresa");
+  var c=bizCompany("alfa");
+  var list=unbilledDone(c), total=periodTotal(c);
+  var open=openInvoices(c)[0]||null;
+  var overdue=c.invoices.filter(function(i){ return invoiceStatus(i)==="atrasada"; });
+  var paid=c.invoices.filter(isPaid);
+  var shown=c.deliveries.filter(function(d){ return B.deliveryFilter==="todas" || d.modality===B.deliveryFilter; });
+  var pct=Math.min(100, Math.round(list.length/23*100));
+  return topbar("Painel da empresa", "contract")
+  + '<div class="pad">'
+  + '<div class="hero"><h2>'+esc(c.name)+'</h2><p>Contrato desde '+esc(c.startLabel)+' · '+esc(c.segment)+'<br>'
+  + 'Fechamento deste período <strong>dia '+(c.periodClosingDay||c.closingDay)+'</strong> · pagamento <strong>'+(c.periodPayDays!=null?c.periodPayDays:c.payDays)+' dias depois</strong></p>'
+  + '<p style="margin-top:10px">'
+  + (c.status!=="ativo" ? '<span class="pill red">Contrato suspenso · faturamento não liberado</span>'
+     : c.billingBlocked ? '<span class="pill red">Limite atingido · faturamento bloqueado</span>'
+     : c.limitOverride ? '<span class="pill amber">Contrato ativo · liberação excepcional do administrador</span>'
+     : '<span class="pill green">Contrato ativo · faturamento liberado</span>')
+  + '</p></div>'
+  + '<div class="wallet"><div class="lbl">Acumulado no período atual</div><div class="bal">'+brl(total)+'</div>'
+  + '<div class="note">'+esc(c.periodLabel)+' · fecha dia '+c.closingDay+', vence '+esc(c.nextDueLabel)+'</div>'
+  + '<div class="split"><div><span>Entregas aguardando fechamento</span><strong>'+list.length+'</strong></div>'
+  + '<div><span>'+(open && invoiceStatus(open)==="atrasada" ? "Fatura em atraso" : "Fatura aguardando")+'</span><strong>'+(open?brl(invBalance(open)):brl(0))+'</strong></div></div></div>'
+  + (overdue.length ? '<div class="alert red">'+ic("alert",20)+'<span>Fatura '+esc(overdue[0].id)+' em atraso desde '+esc(overdue[0].due)+' · saldo '+brl(invBalance(overdue[0]))+'. O histórico completo está em Faturas e pagamentos, abaixo.</span></div>' : '')
+  + '<p class="hint">Período em andamento — '+list.length+' entregas até agora (o período anterior fechou com 23). Contadas automaticamente, uma vez cada.</p>'
+  + '<div class="progress" aria-hidden="true"><i style="width:'+pct+'%"></i></div>'
+  + '<div class="card limitcard'+(c.billingBlocked?" blocked":"")+'">'
+  + '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><strong>Limite de crédito do contrato</strong>'
+  + (c.billingBlocked ? '<span class="pill red">Limite atingido</span>'
+     : creditPct(c)>=90 ? '<span class="pill amber">Perto do limite</span>'
+     : '<span class="pill green">Dentro do limite</span>') + '</div>'
+  + '<div class="progress'+(c.billingBlocked?" danger":creditPct(c)>=90?" warn":"")+'" aria-hidden="true"><i style="width:'+creditPct(c)+'%"></i></div>'
+  + '<div class="kv"><span>Usado</span><strong>'+brl(creditUsed(c))+' de '+brl(c.creditLimit)+'</strong></div>'
+  + '<div class="kv"><span>Restam</span><strong>'+brl(creditRemaining(c))+'</strong></div>'
+  + '<p class="hint">Uso = faturas abertas + acumulado do período. Neste exemplo a Alfa está perto do limite de propósito, para testar o bloqueio.</p>'
+  + (c.billingBlocked
+      ? '<div class="alert red" style="margin:10px 0 0">'+ic("alert",20)+'<span><strong>Faturamento contratual bloqueado.</strong> Novas entregas só com pagamento individual, avisado antes de confirmar. O administrador já foi avisado automaticamente; somente ele pode negociar um novo limite ou liberar o faturamento. As entregas já registradas continuam no período.</span></div>'
+      : c.limitOverride
+      ? '<div class="alert amber" style="margin:10px 0 0">'+ic("clock",20)+'<span><strong>Liberação excepcional do administrador.</strong> A próxima solicitação pode entrar no contrato; depois dela, o limite volta a valer.</span></div>'
+      : '<div class="alert amber" style="margin:10px 0 0">'+ic("clock",20)+'<span><strong>Como funciona:</strong> entrega maior que o saldo restante é oferecida como pagamento individual só ela, sem bloquear o contrato. O bloqueio e o aviso automático ao administrador acontecem quando o uso atingir o limite. Teste: uma entrega Normal de '+brl(21)+' atinge exatamente o limite da Alfa.</span></div>')
+  + '</div>'
+  + '<div class="card"><strong style="font-size:16px">Solicitar nova entrega (teste)</strong>'
+  + '<p class="hint" style="margin:6px 0 12px">Como apareceria ao pedir pelo <strong>SOU EMPRESA</strong> com a conta da Alfa identificada: o sistema verifica o contrato e o limite sozinho, antes de confirmar.</p>'
+  + '<div class="field"><label for="co-mod">Modalidade</label><select id="co-mod">'
+  + '<option value="Econômica">Econômica · '+brl(MOD_PRICES["Econômica"])+'</option>'
+  + '<option value="Normal" selected>Normal · '+brl(MOD_PRICES["Normal"])+'</option>'
+  + '<option value="Urgente">Urgente · '+brl(MOD_PRICES["Urgente"])+'</option></select>'
+  + '<p class="hint">Preço final de exemplo, mostrado antes de confirmar.</p></div>'
+  + '<div class="field"><label for="co-dest2">Destino</label><input id="co-dest2" value="Cartório — Vila Galvão (exemplo)"></div>'
+  + '<button type="button" class="btn" data-act="emp-request-panel">Continuar para confirmação</button></div>'
+  + '<button type="button" class="btn ghost" data-go="emp-demo">Ver demonstrativo detalhado do período</button>'
+  + '<div class="sect">Entregas do período</div>'
+  + '<p class="hint">Toda entrega concluída entra aqui sozinha, uma única vez. Depois de faturada, fica marcada com o número da fatura e não entra de novo. Cancelada aparece, mas não entra na conta.</p>'
+  + '<div class="field"><label for="co-filter">Filtrar por modalidade</label><select id="co-filter">'
+  + ["todas","Econômica","Normal","Urgente"].map(function(m){
+      return '<option value="'+m+'"'+(B.deliveryFilter===m?" selected":"")+'>'+(m==="todas"?"Todas as modalidades":m)+'</option>';
+    }).join("") + '</select></div>'
+  + (shown.length ? shown.map(deliveryRowHtml).join("") : '<div class="card"><p class="hint" style="margin:0">Nenhuma entrega desta modalidade no período.</p></div>')
+  + '<div class="sect">Faturas e pagamentos</div>'
+  + '<p class="hint">Fatura gerada fica bloqueada: mudar o contrato não altera período já fechado. Pagamentos mostram data, valor, forma e comprovante.</p>'
+  + c.invoices.map(function(inv){ return invoiceCardHtml(c, inv, false); }).join("")
+  + '<div class="sect">Meu contrato</div>'
+  + '<div class="card"><div class="kv"><span>Empresa</span><strong>'+esc(c.name)+'</strong></div>'
+  + '<div class="kv"><span>Responsável</span><strong>'+esc(c.responsible)+'</strong></div>'
+  + '<div class="kv"><span>Início do contrato</span><strong>'+esc(c.startLabel)+'</strong></div>'
+  + '<div class="kv"><span>Fechamento</span><strong>Dia '+c.closingDay+' de cada mês</strong></div>'
+  + '<div class="kv"><span>Prazo de pagamento</span><strong>'+c.payDays+' dias após o fechamento</strong></div>'
+  + '<div class="kv"><span>Período atual</span><strong>'+esc(c.periodLabel)+'</strong></div>'
+  + '<div class="kv"><span>Próximo vencimento</span><strong>'+esc(c.nextDueLabel)+'</strong></div>'
+  + '<div class="kv"><span>Limite de crédito</span><strong>'+brl(c.creditLimit)+'</strong></div>'
+  + '<div class="kv"><span>Uso do limite</span><strong>'+brl(creditUsed(c))+' · restam '+brl(creditRemaining(c))+'</strong></div>'
+  + '<div class="kv"><span>Faturamento contratual</span><strong>'+(c.status!=="ativo"?"Não liberado (contrato suspenso)":c.billingBlocked?"Bloqueado (limite atingido)":c.limitOverride?"Liberação excepcional do administrador":"Liberado")+'</strong></div>'
+  + '<div class="kv"><span>Faturas pagas</span><strong>'+paid.length+'</strong></div></div>'
+  + '<div class="alert blue">'+ic("building",20)+'<span>Precisa de uma entrega fora do contrato? O <strong>SOU EMPRESA continua lá</strong>, pagando por entrega como sempre.</span></div>'
+  + '<button type="button" class="linkbtn" data-go="admin">Ver o lado do administrador (simulação)</button>'
+  + '</div>';
+};
+
+/* ----- demonstrativo detalhado do período ----- */
+SCR["emp-demo"] = function(){
+  var c=bizCompany("alfa");
+  var list=unbilledDone(c), billed=billedDone(c);
+  var cancelled=c.deliveries.filter(function(d){ return d.status==="cancelada"; }).length;
+  var rows=list.map(function(d){
+    return '<div class="demorow"><div><strong>'+esc(d.code)+' · '+esc(d.date)+'</strong>'
+      + '<small>'+esc(d.from)+' → '+esc(d.to)+'<br>'+esc(d.modality)+' · '+esc(d.vehicle)+'</small></div>'
+      + '<span class="rval">'+brl(d.value)+'</span></div>';
+  }).join("");
+  if(!rows) rows='<div class="demorow"><div>Nenhuma entrega concluída neste período ainda.</div><span class="rval">'+brl(0)+'</span></div>';
+  return topbar("Demonstrativo do período", "emp-panel")
+  + '<div class="pad">'
+  + '<p class="sub" style="margin-top:8px">'+esc(c.name)+' · período '+esc(c.periodLabel)+'. Fechamento dia '+c.closingDay+', vencimento '+c.payDays+' dias depois ('+esc(c.nextDueLabel)+').</p>'
+  + '<div class="card">'+rows+'</div>'
+  + (cancelled ? '<p class="hint">'+cancelled+' entrega cancelada ficou fora da conta: só concluída entra.</p>' : '')
+  + (billed.length ? '<p class="hint">'+billed.length+' entrega(s) já faturada(s) também ficaram fora — entrega que já entrou numa fatura nunca entra de novo.</p>' : '')
+  + (individualDone(c).length ? '<p class="hint">'+individualDone(c).length+' entrega(s) paga(s) individualmente ficaram fora do faturamento do contrato.</p>' : '')
+  + '<div class="pricebox"><div class="lbl">'+list.length+' entregas concluídas no período</div>'
+  + '<div class="val">'+brl(periodTotal(c))+'</div><div class="note">Total do período, antes do fechamento e da conferência.</div></div>'
+  + '<div class="row"><button type="button" class="btn ghost" data-act="copy-demo">Copiar resumo</button>'
+  + '<button type="button" class="btn" data-go="emp-panel">Voltar ao painel</button></div>'
+  + '</div>';
+};
+
+/* ----- demonstrativo congelado de uma fatura ----- */
+SCR["emp-invoice"] = function(){
+  mark("protecoes");
+  var found=findInvoice(B.invKey);
+  if(!found) return '<div class="pad"><p class="sub">Fatura não encontrada.</p><button type="button" class="btn" data-go="emp-panel">Voltar</button></div>';
+  var c=found.company, inv=found.invoice;
+  var rows;
+  if(inv.items && inv.items.length){
+    rows=inv.items.map(function(d){
+      return '<div class="demorow"><div><strong>'+esc(d.code)+' · '+esc(d.date)+'</strong>'
+        + '<small>'+esc(d.from)+' → '+esc(d.to)+'<br>'+esc(d.modality)+' · '+esc(d.vehicle)+'</small></div>'
+        + '<span class="rval">'+brl(d.value)+'</span></div>';
+    }).join("");
+  } else {
+    rows='<div class="demorow"><div><strong>'+inv.deliveries+' entregas no período</strong>'
+      + '<small>Fatura de exemplo resumida. As faturas geradas na conferência guardam a lista entrega por entrega.</small></div>'
+      + '<span class="rval">'+brl(inv.total)+'</span></div>';
+  }
+  var payments=(inv.payments||[]).map(function(p){
+    var receipt=p.receiptUrl ? '<a href="'+esc(p.receiptUrl)+'" target="_blank" rel="noopener">'+esc(p.receipt)+'</a>' : esc(p.receipt);
+    return '<div class="payline">Pagamento de <strong>'+brl(p.amount)+'</strong> em '+esc(p.date)+' · '+esc(p.method)+'<br>Comprovante: '+receipt+'</div>';
+  }).join("");
+  var history=(inv.events||[]).map(function(ev){
+    return '<li><strong>'+esc(ev.date)+'</strong> — '+esc(ev.label)+'</li>';
+  }).join("");
+  return topbar("Fatura "+inv.id, B.invBack)
+  + '<div class="pad">'
+  + '<p class="sub" style="margin-top:8px">'+esc(c.name)+' · período '+esc(inv.period)+' · vencimento '+esc(inv.due)+'.</p>'
+  + '<div class="card">'+rows
+  + '<div class="locknote">'+ic("shield",18)+'<span><strong>Fatura bloqueada.</strong> Gerada em '+esc(inv.issuedLabel)+' com fechamento dia '+inv.closingDayAtIssue+' e prazo de '+inv.payDaysAtIssue+' dias. Alterar o contrato agora não muda este período, este valor nem este vencimento.</span></div>'
+  + payments
+  + '<details class="hist"><summary>Histórico da fatura</summary><ul>'+history+'</ul></details>'
+  + '</div>'
+  + '<div class="pricebox"><div class="lbl">Total da fatura</div><div class="val">'+brl(inv.total)+'</div>'
+  + '<div class="note">'+invPill(invoiceStatus(inv))+(isPaid(inv)?"":" · saldo "+brl(invBalance(inv)))+'</div></div>'
+  + '<button type="button" class="btn" data-go="'+B.invBack+'">Voltar</button>'
+  + '</div>';
+};
+
+/* ----- painel administrativo unificado (simulação) ----- */
+SCR.admin = function(){
+  mark("painelAdmin");
+  var accumulating=B.companies.reduce(function(s,c){ return s+periodTotal(c); },0);
+  var toReceive=0, received=0, overdueTotal=0, overdueCount=0, allInvoices=[];
+  B.companies.forEach(function(c){ c.invoices.forEach(function(inv){
+    allInvoices.push({company:c, invoice:inv});
+    received+=paidTotal(inv);
+    if(!isPaid(inv)){ toReceive+=invBalance(inv);
+      if(invoiceStatus(inv)==="atrasada"){ overdueTotal+=invBalance(inv); overdueCount++; } }
+  });});
+  var rank={atrasada:0, aguardando:1, paga:2};
+  allInvoices.sort(function(a,b){
+    var r=rank[invoiceStatus(a.invoice)]-rank[invoiceStatus(b.invoice)];
+    return r!==0 ? r : (a.invoice.dueISO<b.invoice.dueISO ? -1 : 1);
+  });
+  var q=B.adminSearch.trim().toLowerCase();
+  var visible=B.companies.filter(function(c){
+    return !q || c.name.toLowerCase().indexOf(q)>-1 || c.segment.toLowerCase().indexOf(q)>-1;
+  });
+  var openAlerts=B.notifications.filter(function(n){ return !n.resolved; }).length;
+
+  var proHtml;
+  if(S.proStatus==="pending"){
+    proHtml='<div class="sect">Solicitação de profissional</div>'
+    + '<div class="card"><div class="profilehead" style="margin:0 0 8px"><div class="avatar">'+esc(S.user.name.charAt(0))+'</div><div><h2 style="font-size:18px">'+esc(S.user.name)+'</h2><p>'+(S.hasPassenger?esc(S.user.email)+' · ':'')+esc(S.user.whats)+'</p></div></div>'
+    + '<div class="kv"><span>Origem do cadastro</span><strong>'+(S.proEntry==="direct"?"Direto por WhatsApp":"Torne-se um motorista (passageiro)")+'</strong></div>'
+    + '<div class="kv"><span>Vinculação de perfis</span><strong>'+(S.linked?"Confirmada com códigos nos dois canais":S.hasPassenger?"Ainda não vinculada":"Sem perfil de passageiro")+'</strong></div>'
+    + '<div class="kv"><span>Categoria</span><strong>'+(S.proCategory==="moto"?"Moto":"Carro")+'</strong></div>'
+    + '<div class="kv"><span>Veículo</span><strong>Modelo de exemplo · ABC1D23</strong></div>'
+    + '<div class="kv"><span>CNH</span><strong>Enviada para conferência</strong></div>'
+    + '<div class="kv"><span>Documentos</span><strong>4 de 4 anexados</strong></div>'
+    + '<div class="field" style="margin-top:12px"><label for="adm-note">Justificativa (registrada na decisão)</label><textarea id="adm-note" rows="2" placeholder="Ex.: documentos conferidos e válidos"></textarea></div>'
+    + '<div class="row"><button type="button" class="btn danger" data-act="admin-reject">'+ic("x",18)+' Recusar profissional</button>'
+    + '<button type="button" class="btn green" data-act="admin-approve">'+ic("check",18)+' Aprovar profissional</button></div></div>';
+  } else {
+    proHtml='<div class="sect">Profissionais</div><div class="card"><p class="hint" style="margin:0">'
+      + (S.proStatus==="approved" ? 'Profissional de exemplo <strong>aprovado</strong>. Novas solicitações de cadastro aparecem aqui para aprovar ou recusar, com justificativa registrada.'
+         : S.proStatus==="rejected" ? 'Última solicitação de profissional <strong>recusada</strong> nesta demonstração, com motivo registrado. O perfil de passageiro continua ativo.'
+         : 'Nenhuma solicitação de profissional aguardando. Quando alguém se cadastrar (direto por WhatsApp ou por “Torne-se um motorista”), a análise aparece aqui.')
+      + '</p></div>';
+  }
+
+  var alertsHtml=B.notifications.length
+    ? '<div class="sect">Avisos automáticos'+(openAlerts?' ('+openAlerts+' aguardando você)':'')+'</div>'
+      + '<p class="hint">O sistema avisa você sozinho quando uma empresa atinge o limite de crédito. Só você negocia um novo limite ou libera o faturamento.</p>'
+      + B.notifications.map(function(n){
+          return '<div class="card"><div style="display:flex;justify-content:space-between;gap:10px"><strong>'+esc(n.title)+'</strong>'
+            + (n.resolved ? '<span class="pill green">Resolvido pelo administrador</span>' : '<span class="pill red">Aguardando você</span>') + '</div>'
+            + '<p class="hint" style="margin:6px 0">'+esc(n.date)+' · '+esc(n.detail)
+            + (n.resolvedNote ? '<br><strong>'+esc(n.resolvedNote)+'</strong>' : '') + '</p>'
+            + (!n.resolved ? '<button type="button" class="btn small" data-act="admin-limit" data-v="'+n.companyId+'">Negociar limite / liberar</button>' : '')
+            + '</div>';
+        }).join("")
+    : '<div class="sect">Avisos automáticos</div><div class="card"><p class="hint" style="margin:0">Nenhum aviso automático ainda. Quando uma empresa atingir o limite de crédito, o aviso aparece aqui sozinho — teste no painel da empresa: uma entrega Normal da Alfa atinge exatamente o limite.</p></div>';
+
+  var reqHtml=B.requests.length
+    ? '<div class="sect">Solicitações de contratação</div>'
+      + '<p class="hint">Empresas que pediram contrato pelo app. Analise e aprove criando o contrato, ou recuse — solicitar não é aprovação automática de crédito.</p>'
+      + B.requests.map(function(r,i){
+          return '<div class="card"><div style="display:flex;justify-content:space-between;gap:10px"><strong>'+esc(r.company)+'</strong><span class="pill amber">Em análise</span></div>'
+            + '<p class="hint" style="margin:6px 0">'+esc(r.person)+' · '+esc(r.phone)
+            + (r.volume ? '<br>Volume estimado: '+esc(r.volume) : '')
+            + '<br>Fechamento preferido: '+(r.closingDay?("dia "+r.closingDay):"a combinar")
+            + (r.need ? '<br>'+esc(r.need) : '') + '</p>'
+            + '<div class="row"><button type="button" class="btn danger small" data-act="admin-req-reject" data-v="'+i+'">Recusar contrato</button>'
+            + '<button type="button" class="btn small" data-act="admin-req-create" data-v="'+i+'">Aprovar e criar contrato</button></div></div>';
+        }).join("")
+    : '<div class="sect">Solicitações de contratação</div><div class="card"><p class="hint" style="margin:0">Nenhuma solicitação aguardando. Quando uma empresa pedir pelo app, ela aparece aqui para análise.</p></div>';
+
+  return topbar("Painel administrativo", S.adminBack||"p-home")
+  + '<div class="pad">'
+  + '<span class="pill amber">Simulação do protótipo — aprovação simulada</span>'
+  + '<h2 class="title">Administração</h2>'
+  + '<p class="sub">Profissionais, contratos empresariais, faturamento e limite de crédito num painel só. Na versão real, acesso só para usuários autorizados, com servidor.</p>'
+  + '<div class="wallet"><div class="lbl">Acumulando nos períodos abertos</div><div class="bal">'+brl(accumulating)+'</div>'
+  + '<div class="note">'+B.companies.length+' contratos · contagem automática, cada entrega uma única vez</div></div>'
+  + '<div class="stats">'
+  + '<div class="stat"><strong>'+brl(toReceive)+'</strong><span>A receber (saldos abertos)</span></div>'
+  + '<div class="stat"><strong class="value-over">'+brl(overdueTotal)+'</strong><span>Em atraso · '+overdueCount+' fatura(s)</span></div>'
+  + '<div class="stat"><strong>'+brl(received)+'</strong><span>Já recebido</span></div></div>'
+  + '<div class="card"><strong>Data de hoje (teste)</strong>'
+  + '<p class="hint" style="margin:6px 0 10px">Avance a data para depois de um vencimento e veja a fatura virar <strong>atrasada</strong> sozinha, mantendo o histórico. No app de verdade, vale a data real.</p>'
+  + '<div class="field" style="margin:0"><label for="ad-today">Hoje é</label><input type="date" id="ad-today" value="'+B.todayISO+'"></div></div>'
+  + (overdueCount ? '<div class="alert red">'+ic("alert",20)+'<span>'+overdueCount+' fatura(s) em atraso, total de '+brl(overdueTotal)+'. Elas aparecem primeiro na lista de faturas.</span></div>' : '')
+  + alertsHtml + reqHtml + proHtml
+  + '<div class="sect">Contratos</div>'
+  + '<p class="hint">Cada empresa com seu fechamento, seu prazo e seu limite. “Conferir e fechar” mostra o demonstrativo para conferir antes de gerar a fatura.</p>'
+  + '<div class="field"><label for="ad-search">Buscar empresa</label><input id="ad-search" placeholder="Buscar empresa..." value="'+esc(B.adminSearch)+'"></div>'
+  + (visible.length ? visible.map(function(c){
+      var open=openInvoices(c);
+      return '<div class="card"><div style="display:flex;justify-content:space-between;gap:12px"><strong>'+esc(c.name)+'</strong><strong>'+brl(periodTotal(c))+'</strong></div>'
+        + '<p class="hint" style="margin:6px 0">'+esc(c.segment)+' · '+esc(c.responsible)+'<br>'
+        + 'Fecha dia '+c.closingDay+' · paga em '+c.payDays+' dias · período '+esc(c.periodLabel)+'<br>'
+        + 'Limite de crédito: '+brl(creditUsed(c))+' de '+brl(c.creditLimit)+' (restam '+brl(creditRemaining(c))+')<br>'
+        + unbilledDone(c).length+' entregas aguardando fechamento'
+        + (individualDone(c).length ? ' · '+individualDone(c).length+' paga(s) individualmente, fora do contrato' : '')
+        + (billedDone(c).length ? ' · '+billedDone(c).length+' já faturada(s), fora da conta' : '')
+        + open.map(function(inv){
+            return '<br>'+invPill(invoiceStatus(inv))+' <span class="pill grey">Fatura '+esc(inv.id)+' · saldo '+brl(invBalance(inv))+' · vence '+esc(inv.due)+'</span>';
+          }).join("")
+        + '</p><p style="margin:0 0 10px">'
+        + (c.status!=="ativo" ? '<span class="pill red">Contrato suspenso</span>'
+           : c.billingBlocked ? '<span class="pill red">Faturamento bloqueado · limite atingido</span>'
+           : c.limitOverride ? '<span class="pill amber">Liberação excepcional</span>'
+           : '<span class="pill green">Faturamento liberado</span>')
+        + '</p>'
+        + '<button type="button" class="btn small" data-act="admin-check" data-v="'+c.id+'" style="margin-bottom:8px">Conferir e fechar período</button>'
+        + '<div class="row"><button type="button" class="btn ghost small" data-act="admin-config" data-v="'+c.id+'">Fechamento e limite</button>'
+        + '<button type="button" class="btn ghost small" data-act="admin-reprocess" data-v="'+c.id+'">Simular reprocessamento</button></div></div>';
+    }).join("") : '<div class="card"><p class="hint" style="margin:0">Nenhuma empresa encontrada com esse nome.</p></div>')
+  + '<button type="button" class="btn" data-act="admin-new">Criar novo contrato</button>'
+  + '<div class="sect">Faturas</div>'
+  + '<p class="hint">Atrasadas primeiro. Fatura gerada fica bloqueada; pagamento registra data, valor, forma e comprovante.</p>'
+  + (allInvoices.length ? allInvoices.map(function(x){ return invoiceCardHtml(x.company, x.invoice, true); }).join("")
+      : '<div class="card"><p class="hint" style="margin:0">Nenhuma fatura gerada ainda.</p></div>')
+  + '<div class="sect">O painel real também controla</div>'
+  + '<div class="menu">'
+  + ["Passageiros, profissionais e empresas","Corridas, entregas e ocorrências","Tarifas e tarifa dinâmica (restrito)","Carteiras e financeiro","Bloqueios, avaliações e suporte"].map(function(t){
+      return '<div class="item"><span class="ic">'+ic("shield",19)+'</span><span class="grow">'+t+'</span></div>';
+    }).join("")
+  + '</div>'
+  + '<p class="hint">Regras internas de tarifa nunca aparecem para passageiro ou profissional. Aprovações aqui são simuladas; na versão real, só o painel administrativo aprova — nunca o próprio aparelho.</p>'
+  + '</div>';
+};
+
+/* ----- conferência antes do fechamento ----- */
+SCR["admin-conference"] = function(){
+  mark("protecoes");
+  var c=bizCompany(B.confId);
+  var list=unbilledDone(c), billed=billedDone(c);
+  var cancelled=c.deliveries.filter(function(d){ return d.status==="cancelada"; }).length;
+  var rows=list.map(function(d){
+    return '<div class="demorow"><div><strong>'+esc(d.code)+' · '+esc(d.date)+'</strong>'
+      + '<small>'+esc(d.from)+' → '+esc(d.to)+'<br>'+esc(d.modality)+' · '+esc(d.vehicle)+'</small></div>'
+      + '<span class="rval">'+brl(d.value)+'</span></div>';
+  }).join("");
+  if(!rows) rows='<div class="demorow"><div>Nenhuma entrega concluída aguardando fechamento neste período.</div><span class="rval">'+brl(0)+'</span></div>';
+  return topbar("Conferir antes de fechar", "admin")
+  + '<div class="pad">'
+  + '<p class="sub" style="margin-top:8px">'+esc(c.name)+' · período '+esc(c.periodLabel)+'. Confira os pedidos abaixo antes de confirmar a fatura — nada é gerado até confirmar.</p>'
+  + '<div class="card">'+rows+'</div>'
+  + '<ul class="rulelist">'
+  + '<li><strong>'+list.length+' entrega(s) concluída(s)</strong> entram nesta fatura.</li>'
+  + (cancelled ? '<li>'+cancelled+' cancelada(s) ficam fora da conta.</li>' : '')
+  + (billed.length ? '<li>'+billed.length+' já faturada(s) ficam fora — nenhuma entra duas vezes.</li>' : '')
+  + (individualDone(c).length ? '<li>'+individualDone(c).length+' paga(s) individualmente ficam fora do contrato.</li>' : '')
+  + '<li>Fechamento <strong>dia '+(c.periodClosingDay||c.closingDay)+'</strong>, vencimento <strong>'+esc(c.nextDueLabel)+'</strong> ('+(c.periodPayDays!=null?c.periodPayDays:c.payDays)+' dias depois).</li>'
+  + '<li>Ao confirmar, a fatura fica <strong>bloqueada</strong>: mudar o contrato depois não altera este período.</li>'
+  + '</ul>'
+  + '<div class="pricebox"><div class="lbl">Total a faturar · '+list.length+' entregas</div><div class="val">'+brl(periodTotal(c))+'</div></div>'
+  + '<button type="button" class="btn green" data-act="admin-close-period"'+(list.length?"":" disabled")+'>Confirmar e gerar fatura</button>'
+  + '<div style="height:10px"></div><button type="button" class="btn ghost" data-act="admin-conf-cancel">Voltar e conferir depois</button>'
+  + '</div>';
+};
+
+/* ----- reprocessamento: nada duplica ----- */
+SCR["admin-reprocess"] = function(){
+  mark("protecoes");
+  var c=bizCompany(B.repId);
+  var ready=unbilledDone(c).length, already=billedDone(c).length;
+  return topbar("Reprocessamento (teste)", "admin")
+  + '<div class="pad">'
+  + '<p class="sub" style="margin-top:8px">'+esc(c.name)+' · o sistema conferiu todos os pedidos concluídos de novo.</p>'
+  + '<ul class="rulelist">'
+  + '<li><strong>'+already+' entrega(s) já faturada(s)</strong> foram reconhecidas pelo código do pedido e ignoradas — nenhuma foi cobrada de novo.</li>'
+  + '<li><strong>'+ready+' entrega(s) concluída(s)</strong> aguardam o fechamento e só entram quando você conferir e confirmar.</li>'
+  + '<li>Canceladas e pagas individualmente continuam fora da conta do contrato.</li>'
+  + '</ul>'
+  + '<button type="button" class="btn" data-go="admin">Entendi</button>'
+  + '</div>';
+};
+
+/* ----- registrar pagamento com comprovante ----- */
+SCR["admin-pay"] = function(){
+  mark("protecoes");
+  var found=findInvoice(B.payKey);
+  if(!found) return '<div class="pad"><p class="sub">Fatura não encontrada.</p><button type="button" class="btn" data-go="admin">Voltar</button></div>';
+  var c=found.company, inv=found.invoice, bal=invBalance(inv);
+  return topbar("Registrar pagamento", "admin")
+  + '<div class="pad">'
+  + '<p class="sub" style="margin-top:8px">'+esc(inv.id)+' · '+esc(c.name)+' · período '+esc(inv.period)+', vencimento '+esc(inv.due)
+  + (paidTotal(inv)>0 ? '. Já recebido '+brl(paidTotal(inv))+', saldo '+brl(bal)+'.' : '.') + '</p>'
+  + '<div class="field"><label for="pay-amount">Valor recebido (R$)</label><input type="number" id="pay-amount" min="0.01" step="0.01" max="'+bal.toFixed(2)+'" value="'+bal.toFixed(2)+'">'
+  + '<p class="hint">Saldo da fatura: '+brl(bal)+'. Pode registrar pagamento parcial.</p></div>'
+  + '<div class="field"><label for="pay-date">Data do pagamento</label><input type="date" id="pay-date" value="'+B.todayISO+'"></div>'
+  + '<div class="field"><label for="pay-method">Forma de pagamento</label><select id="pay-method"><option>Pix</option><option>Transferência</option><option>Boleto</option><option>Dinheiro</option><option>Cartão</option></select></div>'
+  + '<div class="field"><label for="pay-receipt-file">Comprovante</label><input type="file" id="pay-receipt-file" accept="image/*,.pdf">'
+  + '<p class="hint">Foto ou PDF do comprovante. Neste protótipo ele fica só nesta tela.</p></div>'
+  + '<div class="field"><label for="pay-receipt-code">Ou código / referência do comprovante</label><input id="pay-receipt-code" placeholder="Ex.: Pix E123456789 · comprovante nº 4821"></div>'
+  + '<button type="button" class="btn green" data-act="admin-pay-confirm">Confirmar pagamento</button>'
+  + '<p class="hint">Data, valor, forma e comprovante ficam guardados no histórico da fatura, aqui no admin e no painel da empresa. Pagamento parcial mantém o saldo em aberto.</p>'
+  + '</div>';
+};
+
+/* ----- fechamento, prazo, limite e suspensão do contrato ----- */
+SCR["admin-config"] = function(){
+  var c=bizCompany(B.selectedId);
+  return topbar("Fechamento e limite", "admin")
+  + '<div class="pad">'
+  + '<p class="sub" style="margin-top:8px">Vale para <strong>'+esc(c.name)+'</strong>. Fechamento e prazo valem a partir do próximo período e <strong>não alteram faturas já geradas</strong> — as '+c.invoices.length+' fatura(s) dela continuam bloqueadas. Uso atual do limite: <strong>'+brl(creditUsed(c))+'</strong> de <strong>'+brl(c.creditLimit)+'</strong>'
+  + (c.billingBlocked ? ' · <strong style="color:var(--red)">faturamento contratual bloqueado</strong>. Autorizar um limite acima do uso libera o faturamento; ou libere excepcionalmente sem mudar o limite.' : ' · faturamento liberado.')
+  + ' Não toca nas outras empresas nem no SOU EMPRESA de quem não tem contrato.</p>'
+  + '<div class="row"><div class="field"><label for="cfg-closing">Dia do fechamento</label><input type="number" id="cfg-closing" min="1" max="30" value="'+c.closingDay+'"></div>'
+  + '<div class="field"><label for="cfg-paydays">Prazo para pagar (dias)</label><input type="number" id="cfg-paydays" min="0" max="60" value="'+c.payDays+'"></div></div>'
+  + '<div class="field"><label for="cfg-limit">Limite de crédito negociado (R$)</label><input type="number" id="cfg-limit" min="0" step="0.01" value="'+c.creditLimit.toFixed(2)+'">'
+  + '<p class="hint">Somente você, administrador, autoriza um novo limite. Se ficar acima do uso atual ('+brl(creditUsed(c))+'), o faturamento volta a ser liberado.</p></div>'
+  + '<button type="button" class="btn" data-act="admin-config-save">Salvar fechamento e limite</button>'
+  + '<div style="height:10px"></div>'
+  + '<button type="button" class="btn ghost" data-act="admin-release"'+(c.billingBlocked?"":" disabled")+'>Liberar faturamento sem mudar o limite</button>'
+  + '<p class="hint">Liberação excepcional: a próxima solicitação entra no contrato mesmo com o limite atingido; depois dela, o limite volta a valer e você é avisado de novo se continuar atingido.</p>'
+  + '<div class="sect">Situação do contrato</div>'
+  + '<div class="card"><div class="kv"><span>Contrato</span><strong>'+(c.status==="ativo"?"Ativo · faturamento conforme o contrato":"Suspenso · faturamento não liberado")+'</strong></div>'
+  + '<p class="hint">Contrato suspenso, vencido ou não aprovado não libera faturamento: a empresa paga por entrega no SOU EMPRESA, como quem não tem contrato.</p>'
+  + '<button type="button" class="btn '+(c.status==="ativo"?"danger":"green")+' small" data-act="admin-toggle-status">'
+  + (c.status==="ativo" ? "Suspender contrato" : "Reativar contrato") + '</button></div>'
+  + '</div>';
+};
+
+/* ----- criar contrato (aprovação da solicitação ou direto) ----- */
+SCR["admin-new"] = function(){
+  var f=B.prefill||{};
+  return topbar("Criar novo contrato", "admin")
+  + '<div class="pad">'
+  + '<p class="sub" style="margin-top:8px">Fechamento, prazo de pagamento e limite definidos empresa por empresa, do jeito combinado com ela. Ao criar, o contrato fica associado à conta empresarial e o SOU EMPRESA passa a identificar a situação automaticamente.</p>'
+  + '<div class="field"><label for="ct-name">Nome da empresa</label><input id="ct-name" placeholder="Ex.: Papelaria Central" value="'+esc(f.name||"")+'"></div>'
+  + '<div class="field"><label for="ct-person">Responsável</label><input id="ct-person" placeholder="Quem responde pela empresa" value="'+esc(f.person||"")+'"></div>'
+  + '<div class="row"><div class="field"><label for="ct-closing">Dia do fechamento</label><input type="number" id="ct-closing" min="1" max="30" value="'+(f.closingDay||30)+'"></div>'
+  + '<div class="field"><label for="ct-paydays">Prazo para pagar (dias)</label><input type="number" id="ct-paydays" min="0" max="60" value="10"></div></div>'
+  + '<div class="field"><label for="ct-limit">Limite de crédito do contrato (R$)</label><input type="number" id="ct-limit" min="0" step="0.01" value="500">'
+  + '<p class="hint">Ao atingir, o sistema avisa você e novas entregas só com pagamento individual até sua liberação.</p></div>'
+  + '<div class="field"><label for="ct-start">Início do contrato</label><input type="date" id="ct-start" value="'+B.todayISO+'"></div>'
+  + '<button type="button" class="btn green" data-act="admin-create-contract">Aprovar e criar contrato</button>'
+  + '</div>';
+};
+
+initBiz();
+refreshOverdue();
+
+
+/* ---------- navigation & actions ---------- */
+var reqTimerInt = null;
+function go(screen){
+  if(screen==="admin" && S.screen.indexOf("admin")!==0) S.adminBack = S.screen;
+  S.screen = screen;
+  clearInterval(reqTimerInt);
+  view.innerHTML = SCR[screen]();
+  navslot.innerHTML = bottomNav();
+  view.scrollTop = 0;
+  if(screen==="r-home" && S.request==="waiting") startReqTimer();
+}
+function startReqTimer(){
+  var left = 30;
+  clearInterval(reqTimerInt);
+  reqTimerInt = setInterval(function(){
+    left--;
+    var el = document.getElementById("req-timer");
+    if(!el || left<0){ clearInterval(reqTimerInt); return; }
+    el.textContent = "0:" + (left<10?"0":"") + left;
+  },1000);
+}
+function refreshPrices(){
+  var p = document.getElementById("price");
+  if(p) p.textContent = brl(S.screen==="ride" ? priceRide() : priceDelivery());
+  ["economica","normal","urgente"].forEach(function(m){
+    var el = document.querySelector('[data-emp-price="'+m+'"]');
+    if(el) el.textContent = brl(priceEmp(m));
+  });
+  var lbl = document.querySelector('label[for="km"]');
+  if(lbl) lbl.textContent = "Distância da rota (exemplo): " + S.km.toFixed(1).replace(".",",") + " km";
+}
+function switchToPro(){
+  if(!S.linked){ toast("A alternância exige os dois perfis vinculados com confirmação segura de identidade."); return; }
+  if(S.proStatus!=="approved"){ toast("O ambiente profissional só é liberado após a aprovação administrativa."); return; }
+  S.env = "profissional"; mark("switch"); go("r-home");
+  toast("Você está no ambiente profissional, na mesma conta.");
+}
+function switchToPassenger(){
+  if(!S.linked){ toast("A alternância exige os dois perfis vinculados com confirmação segura de identidade."); return; }
+  S.env = "passageiro"; mark("switch"); go("p-home");
+  toast("Você voltou ao ambiente passageiro, sem sair da conta.");
+}
+function resetDemo(){
+  S.hasPassenger=false; S.hasPro=false; S.linked=false;
+  S.proStatus="none"; S.docs={}; S.online=false; S.request=null;
+  S.passEntry="new"; S.proEntry="direct"; S.linkContext="";
+}
+function codeOk(id){
+  var el = document.getElementById(id);
+  return el && el.value.trim()==="123456";
+}
+
+document.addEventListener("click", function(e){
+  var jump = e.target.closest("[data-jump]");
+  if(jump){
+    var j = jump.getAttribute("data-jump");
+    if(j==="welcome"){ resetDemo(); initBiz(); refreshOverdue(); S.env="passageiro"; go("welcome"); }
+    else if(j==="passenger-only"){ resetDemo(); S.env="passageiro"; S.passEntry="new"; go("signup-passenger"); }
+    else if(j==="pro-direct"){ resetDemo(); S.env="profissional"; go("signup-pro"); }
+    else if(j==="become"){ resetDemo(); S.hasPassenger=true; S.env="passageiro"; go("become"); }
+    else if(j==="add-passenger"){
+      resetDemo(); S.hasPro=true; S.proStatus="approved";
+      DOCS.forEach(function(d){ S.docs[d[0]]=true; });
+      S.env="profissional"; go("r-profile");
+      toast("Profissional aprovado, sem perfil de passageiro. Toque em Adicionar perfil de passageiro.");
+    }
+    else if(j==="linked" || j==="wallets"){
+      resetDemo(); S.hasPassenger=true; S.hasPro=true; S.linked=true; S.proStatus="approved";
+      DOCS.forEach(function(d){ S.docs[d[0]]=true; });
+      S.env="passageiro"; mark("switch");
+      go(j==="linked" ? "p-home" : "p-wallet");
+      if(j==="wallets") toast("Carteira do passageiro. A profissional fica no outro ambiente, com saldo próprio.");
+    }
+    else if(j==="sou-empresa"){
+      S.hasPassenger=true; S.env="passageiro"; B.souDemo="sem"; go("company");
+      toast("SOU EMPRESA sem contrato: como já é hoje. Troque a identificação para ver a verificação automática.");
+    }
+    else if(j==="empresa-contrato"){
+      S.hasPassenger=true; S.env="passageiro"; go("emp-panel");
+      toast("Painel da Alfa: contrato, limite, entregas contadas sozinhas, faturas e pagamentos.");
+    }
+    else if(j==="limite"){
+      S.hasPassenger=true; S.env="passageiro"; go("emp-panel");
+      toast("Teste do limite: solicite uma entrega Normal de R$ 21,00 — atinge exatamente o limite da Alfa e avisa o administrador.");
+    }
+    else if(j==="admin"){
+      S.hasPassenger=true; S.env="passageiro";
+      if(S.proStatus==="none"){ S.hasPro=true; S.proStatus="pending"; DOCS.forEach(function(d){ S.docs[d[0]]=true; }); }
+      S.adminBack="p-home"; go("admin");
+      toast("Painel administrativo simulado: profissionais, solicitações de contrato, avisos de limite, contratos e faturas.");
+    }
+    document.querySelector(".phone").scrollIntoView({behavior:"smooth", block:"center"});
+    return;
+  }
+  var goEl = e.target.closest("[data-go]");
+  if(goEl){ go(goEl.getAttribute("data-go")); return; }
+  var el = e.target.closest("[data-act]");
+  if(!el) return;
+  var act = el.getAttribute("data-act"), v = el.getAttribute("data-v");
+  switch(act){
+    case "start-passenger": S.passEntry="new"; go("signup-passenger"); break;
+    case "start-pro": S.proEntry="direct"; go("signup-pro"); break;
+    case "login-type": S.loginType=v; go("login"); break;
+    case "create-passenger": {
+      if(!codeOk("sp-code")){ toast("Digite o código de demonstração 123456 enviado ao e-mail."); break; }
+      var pn = document.getElementById("sp-name"), pe = document.getElementById("sp-email");
+      if(pn && pn.value.trim()) S.user.name = pn.value.trim();
+      if(pe && pe.value.trim()) S.user.email = pe.value.trim();
+      S.hasPassenger=true; S.env="passageiro"; go("p-home");
+      toast(S.hasPro && !S.linked
+        ? "Conta de passageiro criada. Ela não foi vinculada ao perfil profissional — isso exige confirmação segura."
+        : "Conta de passageiro criada por e-mail. Bem-vindo ao VAI & VEM!");
+      break;
+    }
+    case "create-pro": {
+      if(!codeOk("sr-code")){ toast("Digite o código de demonstração 123456 enviado ao WhatsApp."); break; }
+      var rn = document.getElementById("sr-name"), rw = document.getElementById("sr-whats");
+      if(rn && rn.value.trim()) S.user.name = rn.value.trim();
+      if(rw && rw.value.trim()) S.user.whats = rw.value.trim();
+      S.proEntry="direct"; go("pro-form");
+      break;
+    }
+    case "add-passenger": S.passEntry="add"; mark("addPassenger"); go("signup-passenger"); break;
+    case "add-passenger-continue": {
+      var ae = document.getElementById("sp-email");
+      if(ae && ae.value.trim()) S.user.email = ae.value.trim();
+      S.linkContext="add-passenger"; go("link-confirm");
+      break;
+    }
+    case "link-start": S.linkContext=v; go("link-confirm"); break;
+    case "link-confirm": {
+      if(!codeOk("lc-email") || !codeOk("lc-whats")){
+        toast("Confirme os dois códigos (demonstração: 123456 no e-mail e no WhatsApp). Sem isso, os perfis não são vinculados.");
+        break;
+      }
+      if(S.linkContext==="add-pro"){
+        S.proEntry="passenger"; S.linked=true; go("pro-form");
+        toast("Identidade confirmada: o perfil profissional será vinculado a esta conta.");
+      } else if(S.linkContext==="add-passenger"){
+        S.hasPassenger=true; S.linked=true; mark("addPassenger"); mark("switch");
+        S.env="passageiro"; go("p-home");
+        toast("Perfil de passageiro adicionado e vinculado. Carteira e histórico são próprios — alterne pelo perfil.");
+      } else if(S.linkContext==="existing"){
+        S.hasPassenger=true; S.hasPro=true; S.linked=true; S.proStatus="pending";
+        DOCS.forEach(function(d){ S.docs[d[0]]=true; });
+        S.env="passageiro"; go("analysis");
+        toast("Perfis vinculados com confirmação segura, sem apagar os cadastros. O profissional aguarda aprovação.");
+      } else {
+        S.linked=true; mark("switch");
+        if(S.proStatus==="approved"){
+          go(S.env==="profissional" ? "r-profile" : "p-profile");
+          toast("Perfis vinculados! A alternância entre os ambientes está liberada.");
+        } else { go("analysis"); toast("Perfis vinculados. A alternância libera após a aprovação do profissional."); }
+      }
+      break;
+    }
+    case "enter": {
+      if(S.loginType==="passageiro"){
+        var wasNew = !S.hasPassenger;
+        S.hasPassenger=true; S.env="passageiro"; go("p-home");
+        toast(wasNew ? "Você entrou com a conta de passageiro de exemplo (e-mail)."
+          : S.linked ? "Bem-vindo de volta! Perfis vinculados: alterne pelo perfil."
+          : "Você entrou como passageiro.");
+      } else {
+        if(!S.hasPro){
+          S.hasPro=true; S.proStatus="approved"; S.proEntry="direct";
+          DOCS.forEach(function(d){ S.docs[d[0]]=true; });
+          S.env="profissional"; go("r-home");
+          toast("Você entrou com a conta profissional de exemplo (WhatsApp), já aprovada.");
+        } else if(S.proStatus==="approved"){
+          S.env="profissional"; go("r-home");
+          toast(S.linked ? "Bem-vindo de volta! Perfis vinculados: alterne pelo perfil." : "Você entrou como profissional.");
+        } else {
+          S.env="profissional"; go("analysis");
+        }
+      }
+      break;
+    }
+    case "enter-pro-env": S.env="profissional"; go("r-home"); toast("Ambiente profissional liberado — sem conta de passageiro."); break;
+    case "continue-passenger": S.env="passageiro"; go("p-home"); break;
+    case "redo-pro":
+      S.docs={}; S.proStatus="none";
+      if(S.hasPassenger){ go("become"); } else { S.proEntry="direct"; go("signup-pro"); }
+      break;
+    case "logout": S.env="passageiro"; S.online=false; S.request=null; go("welcome"); break;
+    case "ride": S.vehicle=v; go("ride"); break;
+    case "vehicle": S.vehicle=v; go(S.screen); break;
+    case "emp-vehicle": S.empVehicle=v; go("company"); break;
+    case "modality": S.modality=v; go("company"); break;
+    case "add-stop": S.extraStops=1; go("delivery"); break;
+    case "del-stop": S.extraStops=0; go("delivery"); break;
+    case "confirm-ride":
+      S.ordersP.unshift({icon:S.vehicle==="moto"?"bike":"car",t:"Corrida de "+S.vehicle,d:"Cumbica → Jardim do Triunfo · aguardando profissional",v:priceRide(),st:"Aguardando",cls:"amber"});
+      go("confirm"); break;
+    case "confirm-delivery":
+      S.ordersP.unshift({icon:"pkg",t:"Entrega de documentos",d:"Centro de Guarulhos → Brás · aguardando profissional",v:priceDelivery(),st:"Aguardando",cls:"amber"});
+      go("confirm"); break;
+    case "confirm-company": {
+      var modLabel={economica:"Econômica",normal:"Normal",urgente:"Urgente"}[S.modality];
+      var destEl=document.getElementById("co-dest");
+      var dest=(destEl && destEl.value.trim()) || "Destino de exemplo";
+      var alfa=bizCompany("alfa");
+      if(B.souDemo==="alfa" && alfa.status==="ativo"){
+        prepareEmpRequest(alfa, modLabel, Math.round(priceEmp(S.modality)*100)/100, dest,
+          S.empVehicle==="moto"?"Moto":"Carro", "company");
+      } else {
+        S.ordersP.unshift({icon:"building",t:"Entrega empresarial "+modLabel,d:"SOU EMPRESA · pagamento por entrega · aguardando profissional",v:priceEmp(S.modality),st:"Aguardando",cls:"amber"});
+        S.confirmNote = B.souDemo==="sem"
+          ? "<strong>Pagamento por entrega</strong>, como já é hoje para empresa sem contrato. Nada mudou no SOU EMPRESA."
+          : "<strong>Faturamento não liberado</strong> ("+(B.souDemo==="vencido"?"contrato vencido":B.souDemo==="analise"?"solicitação em análise, contrato não aprovado":"contrato suspenso")+"): esta entrega é paga individualmente, como empresa sem contrato.";
+        go("confirm");
+      }
+      break;
+    }
+    case "send-contract": {
+      var cn=document.getElementById("c-name"), cp=document.getElementById("c-person"),
+          cph=document.getElementById("c-phone"), cv=document.getElementById("c-vol"),
+          cc=document.getElementById("c-closing"), cnd=document.getElementById("c-need");
+      var cname=(cn && cn.value.trim()) || "Empresa de exemplo LTDA";
+      B.requests.unshift({company:cname, person:(cp&&cp.value.trim())||"Responsável de exemplo",
+        phone:(cph&&cph.value.trim())||"(11) 9 0000-0000",
+        closingDay:(cc&&cc.value)?Number(cc.value):null,
+        volume:cv?cv.value:"", need:(cnd&&cnd.value.trim())||""});
+      B.contractSent=cname; mark("contrato"); go("contract");
+      toast("Solicitação de "+cname+" registrada. Ela aparece na análise do painel administrativo (simulação) — solicitar não é aprovação automática.");
+      break;
+    }
+    case "category": S.proCategory=v; go(S.screen); break;
+    case "doc": S.docs[v]=!S.docs[v]; go("docs"); break;
+    case "submit-pro": S.hasPro=true; S.proStatus="pending"; if(!S.hasPassenger) S.env="profissional"; go("analysis"); toast("Cadastro enviado para análise administrativa."); break;
+    case "admin-approve": S.proStatus="approved"; go("analysis"); toast("Profissional aprovado. A alternância foi liberada na conta."); break;
+    case "admin-reject": S.proStatus="rejected"; go("analysis"); break;
+    case "switch-pro": switchToPro(); break;
+    case "switch-passenger": switchToPassenger(); break;
+    case "toggle-online":
+      S.online=!S.online;
+      if(!S.online) S.request=null;
+      go("r-home");
+      if(S.online){
+        toast("Você está online e pode receber solicitações.");
+        setTimeout(function(){
+          if(S.online && S.screen==="r-home" && !S.request){
+            S.request="waiting"; go("r-home");
+            if(navigator.vibrate) navigator.vibrate([120,60,120]);
+          }
+        }, 1400);
+      }
+      break;
+    case "simulate-request": S.request="waiting"; go("r-home"); if(navigator.vibrate) navigator.vibrate([120,60,120]); break;
+    case "decline": S.request=null; go("r-home"); toast("Solicitação recusada, sem punição. Ela segue disponível para outros profissionais."); break;
+    case "accept": S.request="active"; S.activeStep=0; go("active"); break;
+    case "advance":
+      S.activeStep++;
+      if(S.activeStep>=4){
+        S.request=null; S.walletPro+=33.60;
+        S.movPro.unshift({t:"Entrega concluída",d:"Agora · exemplo",v:33.60,plus:true});
+        S.ordersPro.unshift({icon:"pkg",t:"Entrega — Centro de Guarulhos → Tatuapé",d:"Concluída agora · exemplo",v:33.60,st:"Concluída",cls:"green"});
+        go("done");
+      } else go("active");
+      break;
+    case "cancel-service": toast("Na versão real: escolha o motivo (mecânico, segurança, emergência…), justifique e envie evidências para análise, com direito de defesa."); break;
+    case "tag": S.ratingTags[v]=!S.ratingTags[v]; go("done"); break;
+    case "add-credit":
+      S.walletP+=50; S.movP.unshift({t:"Crédito via PIX",d:"Agora · exemplo",v:50,plus:true});
+      go("p-wallet"); toast("Crédito de exemplo adicionado à carteira do passageiro."); break;
+    case "withdraw":
+      if(S.walletPro>0){ var amt=S.walletPro; S.walletPro=0;
+        S.movPro.unshift({t:"Saque via PIX",d:"Agora · exemplo",v:amt,plus:false});
+        go("r-wallet"); toast("Saque de exemplo registrado na carteira profissional.");
+      } else toast("Nenhum valor disponível para saque neste exemplo.");
+      break;
+    case "toast-pay": toast("Pagamentos do passageiro: carteira, PIX e histórico — separados dos recebimentos profissionais."); break;
+    case "toast-ratings-p": toast("Avaliações como cliente ficam neste perfil e não se misturam com as de profissional."); break;
+    case "toast-loyalty": toast("Fidelidade do cliente: descontos conforme pedidos concluídos, mostrados antes de confirmar."); break;
+    case "toast-support": toast("Suporte do VAI & VEM — canal separado por ambiente, na versão real."); break;
+    case "toast-settings": toast("Configurações do perfil de passageiro, separadas das do profissional."); break;
+    case "toast-settings-pro": toast("Configurações do perfil profissional, separadas das do passageiro."); break;
+    case "toast-vehicle": toast("Alterar veículo exige nova conferência administrativa na versão real."); break;
+    case "toast-docs": toast("Documentos verificados. Renovação e vencimentos aparecem aqui na versão real."); break;
+    case "emp-request-panel": {
+      var coMod=document.getElementById("co-mod"), coDest=document.getElementById("co-dest2");
+      var modality=coMod?coMod.value:"Normal";
+      prepareEmpRequest(bizCompany("alfa"), modality, MOD_PRICES[modality],
+        (coDest&&coDest.value.trim())||"Destino de exemplo", "Moto", "emp-panel");
+      break;
+    }
+    case "emp-confirm-contract": {
+      var r1=B.pendingReq, c1=bizCompany(r1.companyId), wasOverride=c1.limitOverride;
+      c1.limitOverride=false;
+      var d1=addBizDelivery(c1, r1.modality, r1.value, r1.destination, r1.vehicle, "contrato");
+      S.ordersP.unshift({icon:"building",t:"Entrega empresarial "+r1.modality+" · "+d1.code,
+        d:"Contrato Empresarial · concluída (simulação)",v:r1.value,st:"Concluída",cls:"green"});
+      var blockedNow=false;
+      if(creditUsed(c1)>=c1.creditLimit){
+        blockedNow=triggerLimitBlock(c1, "A entrega "+d1.code+" fez o uso atingir o limite do contrato.");
+        mark("limite");
+      }
+      B.pendingReq=null; go("emp-panel");
+      toast(blockedNow
+        ? "Entrega "+d1.code+" concluída e registrada no período ("+brl(r1.value)+"). Limite atingido: administrador avisado automaticamente e faturamento contratual bloqueado para as próximas."
+        : "Entrega "+d1.code+" concluída no contrato ("+brl(r1.value)+"). Período agora em "+brl(periodTotal(c1))+(wasOverride?" (liberação excepcional usada).":"."));
+      break;
+    }
+    case "emp-confirm-individual": {
+      var r2=B.pendingReq, c2=bizCompany(r2.companyId), before=periodTotal(c2);
+      var d2=addBizDelivery(c2, r2.modality, r2.value, r2.destination, r2.vehicle, "individual");
+      S.ordersP.unshift({icon:"building",t:"Entrega empresarial "+r2.modality+" · "+d2.code,
+        d:"Pagamento individual · fora do contrato",v:r2.value,st:"Concluída",cls:"green"});
+      mark("limite");
+      B.pendingReq=null; go("emp-panel");
+      toast("Entrega "+d2.code+" confirmada com pagamento individual de "+brl(r2.value)+", fora do contrato. O período continua em "+brl(before)+", sem essa entrega na fatura.");
+      break;
+    }
+    case "emp-cancel": {
+      var r3=B.pendingReq, c3=bizCompany(r3.companyId);
+      B.pendingReq=null; go(r3.back);
+      toast(c3.billingBlocked
+        ? "Solicitação não confirmada. O faturamento contratual continua bloqueado até o administrador liberar."
+        : "Solicitação não confirmada. O contrato continua liberado para entregas que caibam no saldo do limite.");
+      break;
+    }
+    case "copy-demo": {
+      var cd=bizCompany("alfa");
+      var text="VAI E VEM — Demonstrativo\n"+cd.name+"\nPeríodo: "+cd.periodLabel+
+        "\nEntregas concluídas: "+unbilledDone(cd).length+"\nTotal: "+brl(periodTotal(cd))+
+        "\nFechamento: dia "+cd.closingDay+" · Vencimento: "+cd.nextDueLabel;
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){ toast("Resumo copiado."); },
+          function(){ toast("Não consegui copiar aqui, mas o demonstrativo está na tela."); });
+      } else toast("Não consegui copiar aqui, mas o demonstrativo está na tela.");
+      break;
+    }
+    case "inv-view": B.invKey=v; B.invBack=S.screen; go("emp-invoice"); break;
+    case "inv-pay": B.payKey=v; go("admin-pay"); break;
+    case "admin-check": B.confId=v; go("admin-conference"); break;
+    case "admin-conf-cancel": go("admin"); toast("Fechamento não confirmado. Nenhuma fatura foi gerada."); break;
+    case "admin-reprocess": B.repId=v; go("admin-reprocess"); break;
+    case "admin-config": B.selectedId=v; go("admin-config"); break;
+    case "admin-limit": B.selectedId=v; go("admin-config");
+      toast("Negocie o novo limite de "+bizCompany(v).name+" ou libere o faturamento. Só o administrador pode fazer isso."); break;
+    case "admin-close-period": {
+      var c4=bizCompany(B.confId), list4=unbilledDone(c4);
+      if(!list4.length){ toast("Nada para fechar: nenhuma entrega aguardando faturamento."); break; }
+      var endISO=c4.periodEndISO||nextClosingAfter(B.todayISO,c4.closingDay);
+      var dueISO=c4.nextDueISO||addDaysISO(endISO,c4.payDays);
+      var suffix=c4.id==="alfa"?"":c4.name.charAt(0).toUpperCase();
+      var baseId="F-"+endISO.slice(0,7)+suffix, invId=baseId, nn=2;
+      while(c4.invoices.some(function(i){ return i.id===invId; })){ invId=baseId+"-"+nn; nn++; }
+      var inv={id:invId, period:c4.periodLabel, deliveries:list4.length,
+        total:periodTotal(c4), due:fmtBR(dueISO), dueISO:dueISO, status:"aguardando",
+        issuedLabel:fmtBR(B.todayISO),
+        closingDayAtIssue:(c4.periodClosingDay||c4.closingDay),
+        payDaysAtIssue:(c4.periodPayDays!=null?c4.periodPayDays:c4.payDays),
+        items:list4.map(function(d){ return {code:d.code,date:d.date,from:d.from,to:d.to,modality:d.modality,vehicle:d.vehicle,value:d.value}; }),
+        payments:[], overdueNoted:false,
+        events:[{date:fmtBR(B.todayISO), label:"Fatura gerada após conferência e bloqueada — período, valor e vencimento congelados (fechamento dia "+(c4.periodClosingDay||c4.closingDay)+", prazo de "+(c4.periodPayDays!=null?c4.periodPayDays:c4.payDays)+" dias)."}]};
+      list4.forEach(function(d){ d.billedInvoiceId=invId; });
+      c4.invoices.unshift(inv);
+      var nextEnd=nextClosingAfter(endISO,c4.closingDay);
+      c4.periodLabel=fmtBR(addDaysISO(endISO,1))+" a "+fmtBR(nextEnd);
+      c4.periodEndISO=nextEnd;
+      c4.nextDueISO=addDaysISO(nextEnd,c4.payDays);
+      c4.nextDueLabel=fmtBR(c4.nextDueISO);
+      c4.periodClosingDay=c4.closingDay; c4.periodPayDays=c4.payDays;
+      refreshOverdue(); mark("protecoes"); go("admin");
+      toast("Fatura "+invId+" gerada e bloqueada: "+brl(inv.total)+", vencimento "+inv.due+". As "+list4.length+" entregas ficaram marcadas e não entram de novo.");
+      break;
+    }
+    case "admin-pay-confirm": {
+      var found=findInvoice(B.payKey); if(!found) break;
+      var c5=found.company, inv5=found.invoice;
+      var amount=Math.round(Number(document.getElementById("pay-amount").value)*100)/100;
+      if(!(amount>0) || amount>invBalance(inv5)){
+        toast("Valor inválido: informe entre R$ 0,01 e o saldo de "+brl(invBalance(inv5))+"."); break;
+      }
+      var fileInput=document.getElementById("pay-receipt-file");
+      var file=fileInput.files && fileInput.files[0];
+      var code=document.getElementById("pay-receipt-code").value.trim();
+      var receipt=file?file.name:(code||"sem comprovante anexado");
+      var receiptUrl="";
+      if(file && window.URL && URL.createObjectURL){ try{ receiptUrl=URL.createObjectURL(file); }catch(err){ receiptUrl=""; } }
+      var dateLabel=fmtBR(document.getElementById("pay-date").value);
+      var method=document.getElementById("pay-method").value;
+      inv5.payments.push({date:dateLabel, amount:amount, method:method, receipt:receipt, receiptUrl:receiptUrl});
+      inv5.events.push({date:dateLabel, label:"Pagamento de "+brl(amount)+" registrado via "+method+" · comprovante: "+receipt+"."});
+      if(isPaid(inv5)){
+        inv5.status="paga"; inv5.paidDate=dateLabel; inv5.method=method;
+        inv5.events.push({date:dateLabel, label:"Fatura quitada."});
+      }
+      mark("protecoes"); go("admin");
+      toast((isPaid(inv5)
+        ? "Fatura "+inv5.id+" quitada: "+brl(amount)+" via "+method+", comprovante registrado."
+        : "Pagamento parcial de "+brl(amount)+" registrado. Saldo da "+inv5.id+": "+brl(invBalance(inv5))+".")
+        +(c5.billingBlocked?" O faturamento contratual continua bloqueado até você, administrador, liberar ou autorizar novo limite.":""));
+      break;
+    }
+    case "admin-config-save": {
+      var c6=bizCompany(B.selectedId);
+      c6.closingDay=Math.max(1,Math.min(30,Number(document.getElementById("cfg-closing").value)||c6.closingDay));
+      c6.payDays=Math.max(0,Math.min(60,Number(document.getElementById("cfg-paydays").value)||0));
+      var newLimit=Math.round(Number(document.getElementById("cfg-limit").value)*100)/100;
+      if(!(newLimit>=0)){ toast("Informe um limite válido."); break; }
+      var wasBlocked=c6.billingBlocked;
+      c6.creditLimit=newLimit;
+      var msg;
+      if(wasBlocked && creditUsed(c6)<c6.creditLimit){
+        c6.billingBlocked=false; c6.limitOverride=false;
+        resolveNotifications(c6,"Administrador autorizou novo limite de "+brl(c6.creditLimit)+" em "+fmtBR(B.todayISO)+" e liberou o faturamento contratual.");
+        msg=c6.name+": novo limite de "+brl(c6.creditLimit)+" autorizado por você. Faturamento contratual liberado de novo.";
+      } else if(!wasBlocked && creditUsed(c6)>=c6.creditLimit){
+        triggerLimitBlock(c6,"O limite autorizado pelo administrador ("+brl(c6.creditLimit)+") já está atingido pelo uso atual.");
+        msg=c6.name+": limite de "+brl(c6.creditLimit)+" já está atingido pelo uso de "+brl(creditUsed(c6))+". Faturamento contratual bloqueado e aviso registrado.";
+      } else if(wasBlocked){
+        msg=c6.name+": limite atualizado para "+brl(c6.creditLimit)+", mas o uso ("+brl(creditUsed(c6))+") continua atingindo o limite. Faturamento segue bloqueado até você autorizar limite maior ou liberar.";
+      } else {
+        msg=c6.name+": fechamento dia "+c6.closingDay+", pagamento em "+c6.payDays+" dias e limite de "+brl(c6.creditLimit)+". Faturas já geradas continuam bloqueadas, sem alteração.";
+      }
+      go("admin"); toast(msg);
+      break;
+    }
+    case "admin-release": {
+      var c7=bizCompany(B.selectedId);
+      if(!c7.billingBlocked){ toast(c7.name+" já está com o faturamento liberado."); break; }
+      c7.billingBlocked=false; c7.limitOverride=true;
+      resolveNotifications(c7,"Administrador liberou o faturamento contratual em "+fmtBR(B.todayISO)+" como exceção para a próxima solicitação, sem mudar o limite.");
+      go("admin");
+      toast(c7.name+": faturamento liberado por você como exceção para a próxima solicitação, sem mudar o limite de "+brl(c7.creditLimit)+". Depois dela, o limite volta a valer.");
+      break;
+    }
+    case "admin-toggle-status": {
+      var c8=bizCompany(B.selectedId);
+      c8.status=(c8.status==="ativo")?"suspenso":"ativo";
+      go("admin-config");
+      toast(c8.status==="suspenso"
+        ? c8.name+": contrato suspenso. O faturamento não é liberado; a empresa paga por entrega no SOU EMPRESA."
+        : c8.name+": contrato reativado. O faturamento volta a seguir as condições e o limite do contrato.");
+      break;
+    }
+    case "admin-new": B.prefill=null; go("admin-new"); break;
+    case "admin-req-create": {
+      var r4=B.requests[Number(v)]; if(!r4) break;
+      B.prefill={name:r4.company.replace(" (exemplo)",""), person:r4.person.replace(" (exemplo)",""), closingDay:r4.closingDay};
+      go("admin-new");
+      toast("Formulário preenchido com a solicitação de "+r4.company+". Confira prazo e limite e aprove criando o contrato.");
+      break;
+    }
+    case "admin-req-reject": {
+      var r5=B.requests[Number(v)]; if(!r5) break;
+      B.requests.splice(Number(v),1); go("admin");
+      toast("Solicitação de "+r5.company+" recusada na análise. A empresa continua no SOU EMPRESA, pagando por entrega, sem nenhuma mudança.");
+      break;
+    }
+    case "admin-create-contract": {
+      var name=document.getElementById("ct-name").value.trim();
+      var person=document.getElementById("ct-person").value.trim();
+      if(!name || !person){ toast("Informe o nome da empresa e o responsável."); break; }
+      var closing=Math.max(1,Math.min(30,Number(document.getElementById("ct-closing").value)||30));
+      var payDays=Math.max(0,Math.min(60,Number(document.getElementById("ct-paydays").value)||0));
+      var creditLimit=Math.max(0,Math.round(Number(document.getElementById("ct-limit").value)*100)/100||0);
+      var startISO=document.getElementById("ct-start").value||B.todayISO;
+      var startLabel=fmtBR(startISO);
+      var endISO2=nextClosingAfter(addDaysISO(startISO,-1),closing);
+      var dueISO2=addDaysISO(endISO2,payDays);
+      var id="c"+Date.now();
+      B.companies.push({id:id, name:name, segment:"Novo contrato", responsible:person,
+        closingDay:closing, payDays:payDays, periodClosingDay:closing, periodPayDays:payDays,
+        creditLimit:creditLimit, billingBlocked:false, limitOverride:false,
+        startLabel:startLabel, periodLabel:startLabel+" a "+fmtBR(endISO2), periodEndISO:endISO2,
+        nextDueLabel:fmtBR(dueISO2), nextDueISO:dueISO2, status:"ativo", deliveries:[], invoices:[]});
+      B.requests=B.requests.filter(function(r){
+        return r.company.replace(" (exemplo)","").toLowerCase()!==name.toLowerCase();
+      });
+      B.selectedId=id; B.prefill=null; go("admin");
+      toast("Contrato aprovado e criado para "+name+": fecha dia "+closing+", paga em "+payDays+" dias, limite de crédito de "+brl(creditLimit)+". Associado à conta empresarial.");
+      break;
+    }
+  }
+});
+document.addEventListener("input", function(e){
+  if(e.target.id==="km"){ S.km=parseFloat(e.target.value); refreshPrices(); }
+  if(e.target.id==="ad-search"){
+    B.adminSearch=e.target.value;
+    var pos=e.target.selectionStart, st=view.scrollTop;
+    go("admin"); view.scrollTop=st;
+    var again=document.getElementById("ad-search");
+    if(again){ again.focus(); try{ again.setSelectionRange(pos,pos); }catch(err){} }
+  }
+});
+document.addEventListener("change", function(e){
+  if(e.target.id==="sou-demo"){ B.souDemo=e.target.value; var st1=view.scrollTop; go("company"); view.scrollTop=st1; }
+  if(e.target.id==="co-filter"){ B.deliveryFilter=e.target.value; var st2=view.scrollTop; go("emp-panel"); view.scrollTop=st2; }
+  if(e.target.id==="ad-today" && e.target.value){
+    B.todayISO=e.target.value;
+    var flipped=refreshOverdue(); var st3=view.scrollTop; go("admin"); view.scrollTop=st3;
+    toast(flipped.length
+      ? "Passou do vencimento: "+flipped.join("; ")+" virou atrasada automaticamente."
+      : "Data de teste: "+fmtBR(B.todayISO)+". Nenhuma fatura venceu sem pagamento.");
+  }
+});
+
+/* status-bar clock */
+function tickClock(){
+  var d=new Date();
+  document.getElementById("clock").textContent =
+    String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+}
+tickClock(); setInterval(tickClock, 30000);
+
+renderChecklist();
+go("welcome");
+</script>
+<script>
+/* PWA: registro do service worker (não altera telas, fluxos nem tarifas). */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () { /* sem SW, a página continua funcionando online */ });
+  });
+}
+</script>
+</body>
+</html>

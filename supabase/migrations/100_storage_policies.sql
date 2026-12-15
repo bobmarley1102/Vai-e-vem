@@ -1,0 +1,107 @@
+-- 100: armazenamento privado — DESENHO PARA REVISÃO, TUDO COMENTADO
+-- NÃO EXECUTAR nesta etapa. Buckets/políticas de storage são configuração
+-- do projeto Supabase de TESTE e só devem ser criados com autorização
+-- separada, após revisão do esquema storage da versão em uso.
+-- Nenhum comando ativo neste arquivo.
+--
+-- ================= Buckets privados pretendidos =================
+-- Todos public=false, sem listagem pública e sem URL permanente:
+--   documentos-profissional/<profissional_id>/<arquivo-aleatorio>
+--     CNH, CRLV e documentos de verificação. NUNCA para cliente/empresa.
+--   comprovantes-pagamento/<empresa_id>/<fatura_id>/<arquivo-aleatorio>
+--     Comprovante de pagamento de fatura. Empresa dona e administrador.
+--   provas-entrega/<solicitacao_id>/<arquivo-aleatorio>
+--     Foto/código de prova. Partes da solicitação e administrador.
+--   fotos-perfil/<pessoa_id>/<arquivo-aleatorio>
+--     Foto de perfil; leitura ampla somente se Carlos aprovar essa
+--     exposição. Por padrão, também privado e servido por link curto.
+--
+-- Convenções obrigatórias:
+--   * nome aleatório (UUID) sem nome, CPF, placa, telefone ou e-mail;
+--   * caminho gravado no banco somente pela função de servidor após
+--     conferir dono, tipo, tamanho e destino;
+--   * metadado do arquivo não carrega dado sensível desnecessário;
+--   * substituir documento cria novo objeto e nova linha de análise;
+--     objeto antigo segue retenção/expurgo decidido, sem sobrescrever
+--     evidência já analisada;
+--   * apagar conta não apaga de imediato documento/financeiro sujeito a
+--     retenção; anonimização e expurgo seguem política aprovada.
+--
+-- ================= Quem pode fazer o quê (desenho) =================
+-- documentos-profissional:
+--   INSERT: profissional aprovado ou em análise, somente na própria
+--     pasta, via função de servidor que valida arquivo e cria a linha
+--     documento_profissional como pendente.
+--   SELECT: o próprio profissional (situação/metadados; download do
+--     original somente se necessário e auditado) e administrador para
+--     análise. Passageiro, empresa, outro profissional e suporte: não.
+--   UPDATE/DELETE pelo app: ninguém. Correção é novo envio; expurgo é
+--     rotina do servidor conforme retenção, com auditoria.
+-- comprovantes-pagamento:
+--   INSERT: administrador ao registrar pagamento; envio direto pela
+--     empresa continua decisão pendente e, se aprovado, somente na
+--     pasta da própria empresa/fatura e sem confirmar o pagamento.
+--   SELECT: empresa dona da fatura e administrador. Suporte somente se
+--     Carlos autorizar expressamente esse acesso financeiro.
+--   UPDATE/DELETE pelo app: ninguém; comprovante errado é substituído
+--     por novo registro auditado, preservando o histórico.
+-- provas-entrega:
+--   INSERT: profissional designado, via função que confere estado do
+--     serviço e valida a imagem antes de gravar prova_entrega.
+--   SELECT: solicitante passageiro/empresa da solicitação, profissional
+--     designado e administrador, por link temporário curto.
+--   UPDATE/DELETE pelo app: ninguém.
+-- fotos-perfil:
+--   INSERT/UPDATE: própria pessoa, via função de validação; SELECT
+--     conforme decisão de exposição; DELETE pela própria pessoa ou
+--     rotina de privacidade, sem afetar registros históricos.
+--
+-- ================= Links temporários =================
+-- Link assinado é emitido somente pela função de servidor, depois de
+-- repetir as validações de FUNCOES_SERVIDOR.md (auth.uid, perfil,
+-- propriedade/designação, estado). Validade curta proposta para revisão:
+-- minutos, não dias; um objeto por link; sem listagem da pasta; link
+-- não é gravado em log com segredo e não substitui RLS. Revogar acesso
+-- futuro é negar nova emissão; link já emitido expira sozinho.
+--
+-- ================= Validação de upload =================
+-- Antes de aceitar: extensão e MIME permitidos por bucket, assinatura
+-- real do arquivo (magic bytes) conferindo com o tipo declarado,
+-- tamanho máximo por bucket, dimensões máximas para imagem, rejeição de
+-- executável/script/arquivo duplo, nome gerado pelo servidor e hash do
+-- conteúdo para integridade/deduplicação. Antivírus/varredura é etapa
+-- futura a decidir (custo/limite), sem prometer proteção inexistente.
+-- Upload direto do app para o bucket, se um dia for usado, exige
+-- política de storage equivalente e continua sem poder gravar a linha
+-- de análise/pagamento/prova: quem confirma no banco é o servidor.
+--
+-- ================= Retenção, backup e LGPD =================
+-- Documento só enquanto necessário à verificação/operação e à defesa
+-- de ocorrência; comprovante e prova seguem retenção financeira/
+-- operacional decidida por Carlos; foto de perfil sai com a conta,
+-- ressalvadas retenções aplicáveis. Backup de arquivos é separado do
+-- dump SQL: cópia dos objetos + manifesto com caminho/hash/tamanho,
+-- criptografia e custódia de Carlos, restauração testada sem expor
+-- CNH/CRLV. Acesso administrativo a documento é auditado.
+--
+-- ================= Exemplo ILUSTRATIVO, não executar =================
+-- insert into storage.buckets (id, name, public, file_size_limit,
+--   allowed_mime_types)
+-- values
+--   ('documentos-profissional','documentos-profissional',false,
+--    10485760, array['image/jpeg','image/png','application/pdf']),
+--   ('comprovantes-pagamento','comprovantes-pagamento',false,
+--    10485760, array['image/jpeg','image/png','application/pdf']),
+--   ('provas-entrega','provas-entrega',false,
+--    10485760, array['image/jpeg','image/png']),
+--   ('fotos-perfil','fotos-perfil',false,
+--    5242880, array['image/jpeg','image/png'])
+-- on conflict (id) do nothing;
+--
+-- Políticas de storage.objects (rascunho de intenção, sintaxe a revisar
+-- na versão do Supabase): negar por padrão; permitir SELECT somente
+-- quando bucket_id e primeiro segmento do caminho conferem com o dono
+-- resolvido no banco (profissional/empresa/pessoa) ou eh_admin();
+-- INSERT/UPDATE/DELETE de objetos críticos somente service_role na
+-- função de servidor. Não usar apenas o caminho enviado pelo app como
+-- prova de propriedade: a função relê a linha correspondente no banco.

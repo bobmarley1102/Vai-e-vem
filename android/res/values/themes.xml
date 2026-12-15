@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.VaiEVemPassageiro" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0B4F5C</item>
+        <item name="android:statusBarColor">#0B4F5C</item>
+        <item name="android:navigationBarColor">#0B4F5C</item>
+    </style>
+</resources>

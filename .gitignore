@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.pem
+*.key
+*.apk
+*.idsig
+classes/
+dex/
+gen/
+compiled-res.zip
+.DS_Store
