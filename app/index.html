@@ -563,8 +563,11 @@ function bottomNav(){
 function orderList(list){
   if(!list || !list.length) return '<div class="card"><p class="hint" style="margin:0">Nenhum pedido ainda nesta conta.</p></div>';
   return '<div class="card" style="padding:6px 16px">' + list.map(function(o){
-    return '<div class="mov"><span class="ic">'+ic(o.icon,20)+'</span><div style="min-width:0"><strong>'+o.t+'</strong><small>'+o.d+'</small></div>'
-      + '<div style="margin-left:auto;text-align:right;flex:0 0 auto"><div class="amt">'+brl(o.v)+'</div><span class="pill '+o.cls+'">'+o.st+'</span></div></div>';
+    var inner='<span class="ic">'+ic(o.icon,20)+'</span><div style="min-width:0;text-align:left"><strong>'+esc(o.t)+'</strong><small>'+esc(o.d)+'</small></div>'
+      + '<div style="margin-left:auto;text-align:right;flex:0 0 auto"><div class="amt">'+brl(o.v)+'</div><span class="pill '+o.cls+'">'+esc(o.st)+'</span></div>';
+    return o.solicitacaoId
+      ? '<button type="button" class="mov orderrow" data-st-order="'+o.solicitacaoId+'" aria-label="Abrir detalhe do pedido">'+inner+'<span class="chev">'+ic("chev",18)+'</span></button>'
+      : '<div class="mov">'+inner+'</div>';
   }).join("") + '</div>';
 }
 function movList(list){
@@ -1297,11 +1300,11 @@ SCR["p-wallet"] = function(){
   mark("separate");
   return '<div class="pad">' + brand("Passageiro", false)
   + '<div class="wallet"><div class="lbl">Carteira do passageiro</div><div class="bal">'+brl(S.walletP)+'</div>'
-  + '<div class="note">Saldo da sua conta no servidor de teste. Não se mistura com ganhos profissionais.</div></div><div id="st-pwallet-card"></div>'
+  + '<div class="note">Saldo real da sua conta. Não se mistura com ganhos profissionais.</div></div><div id="st-pwallet-card"></div>'
   + '<div class="row"><button type="button" class="btn small" data-act="add-credit">'+ic("pix",18)+' Pix — simulação</button>'
   + '<button type="button" class="btn ghost small" data-act="toast-pay">'+ic("card",18)+' Pagamentos</button></div>'
   + '<div class="sect">Movimentações</div>' + movList(S.movP)
-  + '<p class="hint">Movimentações da sua conta no servidor de teste.</p>'
+  + '<p class="hint">Somente movimentações reais da sua conta — nenhum valor de exemplo.</p>'
   + '</div>';
 };
 
@@ -1378,7 +1381,7 @@ SCR["pro-form"] = function(){
   + '<div class="field"><label for="pf-cnh">Categoria da CNH</label><select id="pf-cnh">'
   + (moto?'<option>A</option><option selected>AB</option>':'<option selected>B</option><option>AB</option>')+'</select></div>'
   + '<div class="field"><label for="pf-plate">Placa do veículo</label><input id="pf-plate" placeholder="ABC1D23" maxlength="7"></div>'
-  + '<div class="row"><div class="field"><label for="pf-model">'+(moto?"Moto":"Carro")+' (modelo)</label><input id="pf-model" value="'+(moto?"Modelo de exemplo 160":"Modelo de exemplo 1.0")+'"></div>'
+  + '<div class="row"><div class="field"><label for="pf-model">'+(moto?"Moto":"Carro")+' (modelo)</label><input id="pf-model" placeholder="'+(moto?"Ex.: CG 160":"Ex.: Onix 1.0")+'"></div>'
   + '<div class="field"><label for="pf-year">Ano</label><input id="pf-year" placeholder="Ano" inputmode="numeric"></div></div>'
   + '<div class="field"><label for="pf-color">Cor</label><input id="pf-color" placeholder="Cor"></div>'
   + '<div class="field"><label for="pf-pix">Chave PIX para recebimentos</label><input id="pf-pix" placeholder="sua chave PIX"></div>'
@@ -1453,14 +1456,9 @@ SCR.analysis = function(){
 /* ----- professional env ----- */
 SCR["r-home"] = function(){
   var req = "";
-  if(S.request==="waiting"){
-    req = '<div class="request" role="alert"><div class="head"><span class="pill blue">'+ic("bell",13)+' Nova solicitação</span><strong>Entrega</strong><span class="timer" id="req-timer">0:30</span></div>'
-      + routeHtml("Retirada — Centro, Guarulhos","Entrega — Tatuapé, São Paulo","Documento · envelope","Distância total do trajeto: 12,0 km")
-      + '<div style="display:flex;align-items:end;gap:12px;margin-bottom:14px"><div><div class="lbl" style="font-size:11.5px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)">Você recebe</div><div class="bigprice">'+brl(33.60)+'</div></div>'
-      + '<span class="pill green" style="margin-left:auto">Mesmo preço do cliente</span></div>'
-      + '<div class="row"><button type="button" class="btn danger" data-act="decline">Recusar</button>'
-      + '<button type="button" class="btn green" data-act="accept">Aceitar</button></div>'
-      + '<p class="hint">Recusar não gera punição: a solicitação continua disponível para outros profissionais.</p></div>';
+  if(S.request==="active"){
+    req = '<div class="alert green">'+ic("nav",20)+'<span><strong>Você tem um serviço em andamento.</strong> Abra para ver os dados reais, navegar e concluir.</span></div>'
+      + '<button type="button" class="btn" data-go="active" style="margin-bottom:12px">Abrir serviço em andamento</button>';
   } else if(S.online){
     req = '<div class="alert green">'+ic("bell",20)+'<span><strong>Você está online.</strong> Solicitações de corrida e entrega aparecem aqui para aceitar ou recusar.</span></div>'
       + '<button type="button" class="btn ghost small" data-act="simulate-request" style="margin-bottom:12px">'+ic("bell",17)+' Buscar solicitações</button>';
@@ -1473,7 +1471,7 @@ SCR["r-home"] = function(){
   + req
   + '<div id="st-pref-card"></div><div id="st-notif-card"></div>'
   + '<div class="stats">'
-  + '<div class="stat"><strong>'+brl(0)+'</strong><span>Ganhos de hoje</span></div>'
+  + '<div class="stat"><strong>'+brl(typeof vvGanhosHoje==="function"?vvGanhosHoje():0)+'</strong><span>Ganhos de hoje</span></div>'
   + '<div class="stat"><strong>'+S.ordersPro.length+'</strong><span>Serviços registrados</span></div>'
   + '<div class="stat"><span class="stars" style="justify-content:center">'+ic("star",16)+' —</span><span>Avaliação profissional</span></div>'
   + '</div>'
@@ -1482,26 +1480,11 @@ SCR["r-home"] = function(){
 };
 
 SCR.active = function(){
-  var steps = ["Ir até a retirada","Confirmar retirada","Ir até a entrega","Concluir entrega"];
   return topbar("Serviço em andamento", "r-home")
   + '<div class="pad">'
-  + '<div class="mapbox" role="img" aria-label="Mapa ilustrativo da rota do serviço">'
-  + '<svg viewBox="0 0 360 190"><rect width="360" height="190" fill="#e8f1ee"/>'
-  + '<g stroke="#ffffff" stroke-width="13"><path d="M-10 55 H370"/><path d="M-10 130 H370"/><path d="M70 -10 V200"/><path d="M185 -10 V200"/><path d="M295 -10 V200"/></g>'
-  + '<g stroke="#d3e4dc" stroke-width="6"><path d="M-10 92 H370"/><path d="M128 -10 V200"/><path d="M240 -10 V200"/></g>'
-  + '<path d="M52 150 C110 150 118 78 185 78 S292 52 312 40" fill="none" stroke="#0a8fa3" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 12"/>'
-  + '<circle cx="52" cy="150" r="11" fill="#fff" stroke="#0a8fa3" stroke-width="5"/>'
-  + '<rect x="301" y="29" width="22" height="22" rx="6" fill="#053b47"/>'
-  + '<circle cx="150" cy="96" r="15" fill="#053b47"/><path d="M143 96h14M150 89v14" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'
-  + '</svg></div>'
-  + '<p class="hint" style="margin:-4px 2px 12px">Mapa ilustrativo do protótipo. Na versão real, navegação e acompanhamento ao vivo.</p>'
-  + '<div class="card">' + routeHtml("Retirada — Centro, Guarulhos","Entrega — Tatuapé, São Paulo","Documento · envelope","Você recebe "+brl(33.60)) + '</div>'
-  + '<ol class="steps">' + steps.map(function(t,i){
-      var cls = i<S.activeStep ? "done" : i===S.activeStep ? "now" : "";
-      return '<li class="'+cls+'"><span class="n">'+(i<S.activeStep?ic("check",15):(i+1))+'</span><div><strong>'+t+'</strong></div></li>';
-    }).join("") + '</ol>'
-  + '<button type="button" class="btn green" data-act="advance">'+steps[S.activeStep]+'</button>'
+  + '<div id="st-servico-card"><div class="card"><p class="hint" style="margin:0">Carregando os dados reais do serviço aceito…</p></div></div>'
   + '<div style="height:10px"></div><button type="button" class="btn ghost small" data-act="cancel-service">Problema no serviço / cancelar com justificativa</button>'
+  + '<p class="hint">Se você cancelar, o cliente não paga taxa. Cancelamentos excepcionais podem ser justificados com evidências.</p>'
   + '</div>';
 };
 
@@ -1510,7 +1493,7 @@ SCR.done = function(){
   return '<div class="pad center">'
   + '<div class="bigcheck">'+ic("check",40)+'</div>'
   + '<h2 class="title" style="margin-top:0">Entrega concluída</h2>'
-  + '<p class="sub">'+brl(33.60)+' entrou na sua <strong>carteira profissional</strong> — separada da carteira de passageiro.</p>'
+  + '<p class="sub">O valor do serviço entrou na sua <strong>carteira profissional</strong> — separada da carteira de passageiro. Repasse toda segunda-feira, ou resgate antecipado na carteira.</p>'
   + '<div class="card" style="text-align:left"><strong style="font-size:15px">Como foi o cliente?</strong>'
   + '<div class="tags">' + tags.map(function(t){
       return '<button type="button" class="'+(S.ratingTags[t]?"on":"")+'" data-act="tag" data-v="'+t+'" aria-pressed="'+!!S.ratingTags[t]+'">'+t+'</button>';
@@ -1536,22 +1519,17 @@ SCR["r-orders"] = function(){
 SCR["r-wallet"] = function(){
   mark("separate");
   return '<div class="pad">' + brand("Profissional", true)
-  + '<div class="wallet"><div class="lbl">Carteira profissional</div><div class="bal">'+brl(S.walletPro)+'</div>'
-  + '<div class="note">Carteira profissional separada da de passageiro. Saldo real do teste no cartão abaixo.</div>'
-  + '<div class="split"><div><span>Disponível para saque</span><strong>'+brl(S.walletPro)+'</strong></div>'
-  + '<div><span>Pendente</span><strong>'+brl(S.walletProPending)+'</strong></div></div></div>'
-  + '<div id="st-wallet-card"></div>'
+  + '<div id="st-wallet-card"><div class="card"><p class="hint" style="margin:0">Carregando sua carteira…</p></div></div>'
   + '<div class="row"><button type="button" class="btn small" data-act="withdraw">'+ic("pix",18)+' Sacar via PIX</button>'
   + '<button type="button" class="btn ghost small" data-go="r-orders">'+ic("chart",18)+' Relatório</button></div>'
-  + '<div class="sect">Movimentações</div>' + movList(S.movPro)
-  + '<p class="hint">Nenhum percentual de comissão é aplicado sem definição e aprovação.</p>'
+  + '<p class="hint">Somente serviços e movimentações reais da sua conta — nenhum valor de exemplo. Nenhum percentual de comissão é aplicado sem definição e aprovação.</p>'
   + '</div>';
 };
 
 SCR["r-profile"] = function(){
   mark("separate");
   return '<div class="pad">' + brand("Profissional", true)
-  + '<div class="profilehead"><div class="avatar">'+esc(S.user.name.charAt(0))+'</div><div><h2>'+esc(S.user.name)+'</h2><p>Profissional aprovado · '+(S.proCategory==="moto"?"Moto":"Carro")+' ABC1D23</p></div></div>'
+  + '<div class="profilehead"><div class="avatar">'+esc(S.user.name.charAt(0))+'</div><div><h2>'+esc(S.user.name)+'</h2><p>Profissional aprovado · '+(S.proCategory==="moto"?"Moto":"Carro")+' · veículo em uso nos Meus veículos abaixo</p></div></div>'
   + (S.hasPassenger && S.linked
       ? '<div class="switchcard"><h3>Ambiente passageiro</h3><p>Perfis vinculados: peça corridas e entregas sem sair da conta e sem novo login.</p><button type="button" class="btn small" data-act="switch-passenger">'+ic("swap",18)+' Alternar para passageiro</button></div>'
       : S.hasPassenger && !S.linked
@@ -2609,41 +2587,19 @@ document.addEventListener("click", function(e){
     case "switch-pro": switchToPro(); break;
     case "switch-passenger": switchToPassenger(); break;
     case "toggle-online":
-      S.online=!S.online;
-      if(!S.online) S.request=null;
-      go("r-home");
-      if(S.online){
-        toast("Você está online e pode receber solicitações.");
-        setTimeout(function(){
-          if(S.online && S.screen==="r-home" && !S.request){
-            S.request="waiting"; go("r-home");
-            if(navigator.vibrate) navigator.vibrate([120,60,120]);
-          }
-        }, 1400);
-      }
-      break;
-    case "simulate-request": S.request="waiting"; go("r-home"); if(navigator.vibrate) navigator.vibrate([120,60,120]); break;
-    case "decline": S.request=null; go("r-home"); toast("Solicitação recusada, sem punição. Ela segue disponível para outros profissionais."); break;
-    case "accept": S.request="active"; S.activeStep=0; go("active"); break;
+    case "simulate-request":
+    case "decline":
+    case "accept":
     case "advance":
-      S.activeStep++;
-      if(S.activeStep>=4){
-        S.request=null; S.walletPro+=33.60;
-        S.movPro.unshift({t:"Entrega concluída",d:"Agora · exemplo",v:33.60,plus:true});
-        S.ordersPro.unshift({icon:"pkg",t:"Entrega — Centro de Guarulhos → Tatuapé",d:"Concluída agora · exemplo",v:33.60,st:"Concluída",cls:"green"});
-        go("done");
-      } else go("active");
+      toast("Entre na sua conta de profissional para receber e responder solicitações reais.");
       break;
     case "cancel-service": toast("Na versão real: escolha o motivo (mecânico, segurança, emergência…), justifique e envie evidências para análise, com direito de defesa."); break;
     case "tag": S.ratingTags[v]=!S.ratingTags[v]; go("done"); break;
     case "add-credit":
-      S.walletP+=50; S.movP.unshift({t:"Crédito via PIX",d:"Agora · exemplo",v:50,plus:true});
-      go("p-wallet"); toast("Crédito de exemplo adicionado à carteira do passageiro."); break;
+      toast("Pix ainda é só SIMULAÇÃO (homologação) — NÃO PAGAR. Nenhum crédito real entra na carteira.");
+      break;
     case "withdraw":
-      if(S.walletPro>0){ var amt=S.walletPro; S.walletPro=0;
-        S.movPro.unshift({t:"Saque via PIX",d:"Agora · exemplo",v:amt,plus:false});
-        go("r-wallet"); toast("Saque de exemplo registrado na carteira profissional.");
-      } else toast("Nenhum valor disponível para saque neste exemplo.");
+      toast("O resgate é feito no cartão da carteira, com o saldo real da sua conta.");
       break;
     case "toast-pay": toast("Pagamentos do passageiro: carteira, PIX e histórico — separados dos recebimentos profissionais."); break;
     case "toast-ratings-p": toast("Avaliações como cliente ficam neste perfil e não se misturam com as de profissional."); break;
@@ -2904,7 +2860,7 @@ go("welcome");
 
 <button id="st-toggle" type="button" onclick="stAlternarPainel()" aria-label="Abrir ou fechar painel de teste do servidor" style="position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:10001;background:#0f766e;color:#fff;border:1px solid rgba(255,255,255,.65);border-radius:999px;padding:8px 11px;font:600 12px sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);opacity:.94">Administrador</button>
 <div id="servidor-teste" style="display:none;position:fixed;left:8px;right:8px;bottom:calc(54px + env(safe-area-inset-bottom,0px));z-index:10000;background:#111;color:#fff;padding:12px;font-family:sans-serif;max-height:72vh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:16px;box-shadow:0 10px 32px rgba(0,0,0,.45)">
-<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><b>VAI E VEM — administrador / teste (v11)</b><button type="button" onclick="stFecharPainel()" style="padding:7px 12px">Fechar</button></div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><b>VAI E VEM — administrador / teste (v12)</b><button type="button" onclick="stFecharPainel()" style="padding:7px 12px">Fechar</button></div>
 <div style="font-size:12px;margin-top:4px">Botão e painel exclusivos da conta administradora (verificado no servidor). Online: serviço em primeiro plano busca ofertas e mantém o GPS fresco mesmo com tela bloqueada, se as permissões forem concedidas. Push FCM ainda não ativo (sem Firebase configurado) — vale a busca automática. Pix somente SIMULAÇÃO — NÃO PAGAR.</div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
 <input id="st-nome" placeholder="Nome" style="flex:1;min-width:110px;padding:8px">
@@ -3237,7 +3193,7 @@ async function stPreco(){
 /* v6: previa do preco final direto do servidor (so o final). */
 window.stLogado=()=>!!stToken;
 window.stPreverPreco=async par=>{
- const j=await stRpc("prever_preco_v11",{p_tipo:par.tipo,p_veiculo:par.veiculo,
+ const j=await stRpc("prever_preco_v12",{p_tipo:par.tipo,p_veiculo:par.veiculo,
   p_modalidade:par.modalidade,p_distancia_m:par.distancia_m,
   p_ida_volta:!!par.ida_volta,p_retirada_lat:par.retirada_lat,p_retirada_lng:par.retirada_lng});
  window.__stPreview=j;
@@ -3353,7 +3309,7 @@ async function stCriarSolicitacao(){
  try{
   const km=parseFloat(String(document.getElementById("st-km").value).replace(",","."));
   if(!(km>0)){stErro("Informe os km de teste.");return;}
-  const j=await stRpc("criar_solicitacao_v11",{p_tipo:"corrida",p_veiculo:"moto",p_modalidade:null,
+  const j=await stRpc("criar_solicitacao_v12",{p_tipo:"corrida",p_veiculo:"moto",p_modalidade:null,
    p_origem_texto:document.getElementById("st-origem").value,
    p_destino_texto:document.getElementById("st-destino").value,
    p_origem_lat:-23.4538,p_origem_lng:-46.5333,p_destino_lat:-23.4356,p_destino_lng:-46.4731,
@@ -3531,7 +3487,7 @@ async function stConfirmarNoServidor(flow){
     const assinatura=[flow,window.S.vehicle,Math.round(F.route.km*1000),
       F.originText,paradas.map(p=>p.endereco_texto).join(">"),idaVolta,
       negOferta||"fechado",esperaTipo].join("|");
-    const j=await stRpc("criar_solicitacao_v11",{
+    const j=await stRpc("criar_solicitacao_v12",{
       p_tipo:flow==="ride"?"corrida":"entrega_pf", p_veiculo:window.S.vehicle, p_modalidade:null,
       p_origem_texto:F.originText, p_destino_texto:F.destText,
       p_origem_lat:F.originPt.lat, p_origem_lng:F.originPt.lng,
@@ -3603,7 +3559,7 @@ async function stConfirmarEmpresa(){
     const assinatura=["company",window.S.modality,window.S.empVehicle,
       Math.round(F.route.km*1000),F.originText,
       paradas.map(p=>p.endereco_texto).join(">"),idaVolta,empresaId,esperaTipoEmp].join("|");
-    const j=await stRpc("criar_solicitacao_empresa_v11",{
+    const j=await stRpc("criar_solicitacao_empresa_v12",{
       p_modalidade:window.S.modality, p_veiculo:window.S.empVehicle,
       p_origem_texto:F.originText, p_destino_texto:F.destText,
       p_origem_lat:F.originPt.lat, p_origem_lng:F.originPt.lng,
@@ -3810,8 +3766,15 @@ async function stCarregarCarteira(){
     return;
   }
   try{
-    const r=await stRpc("minha_carteira_resumo");
-    const lista=await stRpc("listar_meus_resgates");
+    let r,lista,movs=[],subsidios=[];
+    try{
+      const c12=await stRpc("minha_carteira_v12",{p_limite:50});
+      r=c12.profissional||{}; lista={resgates:c12.resgates||[]};
+      movs=c12.movimentacoes||[]; subsidios=c12.subsidios_plataforma||[];
+    }catch(e){
+      r=await stRpc("minha_carteira_resumo");
+      lista=await stRpc("listar_meus_resgates");
+    }
     box.innerHTML="<div class='wallet'><div class='lbl'>Carteira profissional — servidor de teste</div>"
       +"<div class='bal'>"+stBrl(r.disponivel_centavos)+"</div>"
       +"<div class='note'>Disponível para resgate agora. Repasse semanal: dia ainda a definir — o resgate antecipado já funciona no teste.</div>"
@@ -4297,9 +4260,9 @@ async function stSalvarVeiculoNormal(){
  const cor=(document.getElementById("stn-veic-cor")||{}).value||null;
  const ano=parseInt((document.getElementById("stn-veic-ano")||{}).value,10);
  try{
-  const j=await stRpc("cadastrar_veiculo",{p_tipo:tipo,p_placa:placa,
+  const j=await stRpc("cadastrar_veiculo_v12",{p_tipo:tipo,p_placa:placa,
    p_modelo:modelo,p_cor:cor,p_ano:isNaN(ano)?null:ano,p_tornar_padrao:true});
-  if(window.toast)toast("Veículo "+j.placa+" salvo. O cliente vê seu nome e a placa.");
+  if(window.toast)toast("Veículo "+j.placa+" salvo. Documentos pendentes de análise do administrador — só recebe solicitações depois de aprovado.");
  }catch(e){if(window.toast)toast(stMsgErro(e));}
 }
 function stInjetarVeiculoNormal(){
@@ -4506,6 +4469,10 @@ async function stInjetarOfertas(){
       +"<p>Distância do trajeto: "+(o.distancia_rota_m/1000).toFixed(1).replace(".",",")+" km"
       +(distRet?" · retirada a "+distRet+" de você":"")
       +(o.expira_em?" · responda em "+stTempoRestante(o.expira_em):"")+"</p>"
+      +(o.solicitante_nome?"<p>Cliente: <strong>"+stEsc(o.solicitante_nome)+"</strong>"
+        +(o.empresa_nome?" · "+stEsc(o.empresa_nome):"")+"</p>":"")
+      +(o.mesmo_dono_teste?"<p class='hint'>Pedido da sua própria conta (teste) — pode aceitar para testar o fluxo completo.</p>":"")
+      +(o.distancia_conhecida===false?"<p class='hint'>Sua posição não está fresca agora: confira a retirada antes de aceitar.</p>":"")
       +(o.objeto_descricao?"<p>Objeto: "+stEsc(o.objeto_descricao)+"</p>":"")
       +(neg
         ? "<div class='lbl'>Oferta do cliente</div><div class='bigprice'>"+stBrl(o.oferta_cliente_centavos)+"</div>"
@@ -4643,7 +4610,18 @@ async function stRenderServico(){
   if(!box){box=document.createElement("div");box.id="st-servico-card";box.className="card";
     box.style.textAlign="left";pad.appendChild(box);}
   try{
-    const a=await stRpc("acompanhamento_solicitacao",{p_solicitacao_id:stSolicitacaoId});
+    let a=null;
+    try{ const ms=await stRpc("meu_servico_atual_v12");
+      if(ms&&ms.tem_servico&&ms.servico&&(ms.servico.solicitacao_id===stSolicitacaoId||!ms.servico.solicitacao_id))a=ms.servico;
+    }catch(e){}
+    if(!a){ try{ a=await stRpc("detalhe_pedido_v12",{p_solicitacao_id:stSolicitacaoId}); }
+      catch(e){ a=await stRpc("acompanhamento_solicitacao",{p_solicitacao_id:stSolicitacaoId}); } }
+    if(a.tracking){ a.profissional_lat=a.tracking.profissional_lat; a.profissional_lng=a.tracking.profissional_lng; }
+    if(a.espera_relogio&&a.espera_relogio.inicio_em&&!a.espera_inicio){
+      a.espera_inicio=a.espera_relogio.inicio_em;
+      a.espera_minutos_gratis=a.espera_relogio.minutos_gratis;
+      a.espera_tipo=a.espera_relogio.espera_tipo||a.espera_tipo;
+    }
     stAcompAtual=a;
     if(a.situacao==="chegou_retirada"||a.situacao==="em_andamento")stChegou=true;
     const distRet=stDistTexto(a.distancia_profissional_retirada_m);
@@ -4957,6 +4935,918 @@ setInterval(function(){
     stUltimoSyncAdmin=Date.now();
     stSincronizarConta(false).catch(()=>{});
   }
+},900);
+
+
+/* =====================================================================
+   v12 (frontend): ofertas multiplas, busca de endereco com sugestoes,
+   servico/carteira so com dados reais, perfil da empresa, pedido
+   clicavel, fidelidade (cliente desconta / profissional valor cheio),
+   veiculos salvos, relogio de espera, alerta de proximidade e
+   favoritos. Usa somente RPCs existentes (api-v11); campos novos do
+   servidor v12 sao lidos de forma opcional quando aparecerem.
+   ===================================================================== */
+(function(){
+var st=document.createElement("style");
+st.textContent=
+ ".addr-sug{position:relative;z-index:30;margin:-6px 0 12px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 34px rgba(2,32,40,.18);overflow:hidden}"
+ +".addr-sug button{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--line);padding:12px 14px;font-weight:700;color:var(--ink)}"
+ +".addr-sug button:last-child{border-bottom:0}.addr-sug small{display:block;color:var(--muted);font-weight:600;margin-top:2px}"
+ +".addr-sug .favtag{color:var(--amber);font-weight:900}"
+ +".pinbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--amberbg);border:1px solid #f0dcb2;border-radius:14px;padding:10px 12px;margin:0 0 12px;font-size:13.5px;font-weight:700;color:var(--ink)}"
+ +".waitclock{background:var(--petrol);color:#fff;border-radius:16px;padding:14px 16px;margin:12px 0;text-align:center}"
+ +".waitclock .t{font-size:40px;font-weight:900;letter-spacing:.04em;line-height:1.05;font-variant-numeric:tabular-nums}"
+ +".waitclock .r{font-size:13px;font-weight:700;opacity:.92;margin-top:4px}"
+ +".waitclock.over{background:#8a4b12}"
+ +".proxalert{background:var(--greenbg);border:2px solid var(--green);border-radius:16px;padding:14px 16px;margin:12px 0;font-weight:800;color:var(--ink)}"
+ +".orderrow{width:100%;background:none;border:0;text-align:left;cursor:pointer}"
+ +".vehrow{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:#fff}"
+ +".vehrow.on{border-color:var(--green);background:var(--greenbg)}"
+ +".offercount{font-weight:900;font-size:16px;margin:14px 2px 8px;color:var(--ink)}";
+document.head.appendChild(st);
+})();
+
+/* ---------- utilidades v12 ---------- */
+function vvBeep(times){
+  try{
+    var AC=window.AudioContext||window.webkitAudioContext; if(!AC)return;
+    window.__vvAudio=window.__vvAudio||new AC();
+    var ctx=window.__vvAudio; if(ctx.state==="suspended")ctx.resume();
+    var n=times||2;
+    for(var i=0;i<n;i++){
+      var o=ctx.createOscillator(),g=ctx.createGain();
+      o.type="sine"; o.frequency.value=880;
+      g.gain.setValueAtTime(0.0001,ctx.currentTime+i*0.28);
+      g.gain.exponentialRampToValueAtTime(0.25,ctx.currentTime+i*0.28+0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+i*0.28+0.24);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime+i*0.28); o.stop(ctx.currentTime+i*0.28+0.26);
+    }
+  }catch(e){}
+  try{ if(navigator.vibrate)navigator.vibrate([160,70,160,70,220]); }catch(e){}
+}
+function vvHaversineM(lat1,lng1,lat2,lng2){
+  if(lat1==null||lng1==null||lat2==null||lng2==null)return null;
+  var R=6371000,dLa=(lat2-lat1)*Math.PI/180,dLo=(lng2-lng1)*Math.PI/180;
+  var a=Math.sin(dLa/2)*Math.sin(dLa/2)+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLo/2)*Math.sin(dLo/2);
+  return Math.round(2*R*Math.asin(Math.sqrt(a)));
+}
+function vvFavs(){
+  try{ return JSON.parse(localStorage.getItem("vv_favoritos")||"{}"); }catch(e){ return {}; }
+}
+function vvFavsSalvar(f){ try{ localStorage.setItem("vv_favoritos",JSON.stringify(f)); }catch(e){} }
+function vvFavEndereco(label,lat,lng){
+  if(!label)return;
+  if(window.stRpc&&window.stToken!==undefined&&stToken){
+    stRpc("salvar_favorito_endereco_v12",{p_rotulo:label.slice(0,60),
+      p_endereco_texto:label,p_lat:lat,p_lng:lng}).catch(function(){});
+  }
+  var f=vvFavs(); f.enderecos=f.enderecos||[];
+  f.enderecos=f.enderecos.filter(function(x){return x.label!==label;});
+  f.enderecos.unshift({label:label,lat:lat,lng:lng});
+  f.enderecos=f.enderecos.slice(0,10); vvFavsSalvar(f);
+  if(window.toast)toast("Endereço favoritado. Ele aparece primeiro na busca.");
+}
+function vvFavProfissional(nome,placa){
+  if(!nome)return;
+  var f=vvFavs(); f.profissionais=f.profissionais||[];
+  var chave=nome+"|"+(placa||"");
+  f.profissionais=f.profissionais.filter(function(x){return (x.nome+"|"+(x.placa||""))!==chave;});
+  f.profissionais.unshift({nome:nome,placa:placa||""});
+  f.profissionais=f.profissionais.slice(0,10); vvFavsSalvar(f);
+  if(window.toast)toast("Profissional favoritado: "+nome+(placa?" · "+placa:"")+".");
+}
+function vvEsperaRegraTexto(a){
+  if(a&&a.espera_tipo==="presencial_banco_cartorio")return "Banco/cartório/presencial: 5 min grátis, depois R$ 0,50/min";
+  if(a&&a.tipo==="corrida")return "Passageiro: 2 min grátis, depois R$ 0,50/min";
+  return "Entrega: 2 min grátis, depois R$ 0,50/min";
+}
+function vvEsperaMinGratis(a){
+  if(a&&a.espera_minutos_gratis!=null)return a.espera_minutos_gratis;
+  return a&&a.espera_tipo==="presencial_banco_cartorio"?5:2;
+}
+function vvRelogioEsperaHtml(a){
+  if(!a||!a.espera_inicio)return "";
+  if(["chegou_retirada"].indexOf(a.situacao)<0 && a.espera_valor_centavos==null)return "";
+  return "<div class='waitclock' data-wait-clock='1' data-inicio='"+stEsc(a.espera_inicio)
+    +"' data-gratis='"+vvEsperaMinGratis(a)+"'>"
+    +"<div class='r'>Tempo de espera</div><div class='t' data-wait-t>00:00</div>"
+    +"<div class='r' data-wait-r>"+stEsc(vvEsperaRegraTexto(a))+"</div></div>";
+}
+function vvTickRelogios(){
+  document.querySelectorAll("[data-wait-clock]").forEach(function(el){
+    var ini=new Date(el.getAttribute("data-inicio")).getTime();
+    if(isNaN(ini))return;
+    var seg=Math.max(0,Math.floor((Date.now()-ini)/1000));
+    var gratis=Number(el.getAttribute("data-gratis")||2)*60;
+    var mm=String(Math.floor(seg/60)).padStart(2,"0"), ss=String(seg%60).padStart(2,"0");
+    var t=el.querySelector("[data-wait-t]"); if(t)t.textContent=mm+":"+ss;
+    var r=el.querySelector("[data-wait-r]");
+    el.classList.toggle("over",seg>gratis);
+    if(r){
+      if(seg<=gratis){
+        var falta=gratis-seg;
+        r.textContent="Dentro do tempo grátis — faltam "+Math.floor(falta/60)+"min "+String(falta%60).padStart(2,"0")+"s. Depois, R$ 0,50/min.";
+      }else{
+        var exc=seg-gratis, est=Math.round(exc*50/60);
+        r.textContent="Tempo grátis acabou. Excedente até agora: "+Math.floor(exc/60)+"min "+String(exc%60).padStart(2,"0")+"s · cerca de "+stBrl(est)+" (o servidor fecha a conta ao retomar/concluir).";
+      }
+    }
+  });
+  document.querySelectorAll("[data-expira-em]").forEach(function(el){
+    el.textContent=stTempoRestante(el.getAttribute("data-expira-em"));
+  });
+}
+setInterval(vvTickRelogios,1000);
+
+/* ---------- 2) busca de endereco: normalizacao + variantes + sugestoes ----------
+   Photon gratuito, vies para Guarulhos. Nunca inventa: so mostra o que o
+   servico devolve; o usuario escolhe e confirma o pino no mapa. */
+var VV_GRU={lat:-23.4538,lng:-46.5333};
+function vvSemAcento(s){ return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,""); }
+function vvExpandirEndereco(texto){
+  var t=" "+String(texto||"").trim()+" ";
+  var mapa=[
+    [/\bR\.\s*/gi,"Rua "],[/\bAv\.\s*/gi,"Avenida "],[/\bRod\.\s*/gi,"Rodovia "],
+    [/\bEstr\.\s*/gi,"Estrada "],[/\bTrav\.\s*/gi,"Travessa "],[/\bPça\.\s*/gi,"Praça "],
+    [/\bSrg\.?(?=\s)/gi,"Sargento"],[/\bSgt\.?(?=\s)/gi,"Sargento"],[/\bTen\.?(?=\s)/gi,"Tenente"],
+    [/\bCap\.?\b/gi,"Capitão"],[/\bCel\.?\b/gi,"Coronel"],[/\bMaj\.?\b/gi,"Major"],
+    [/\bAriosvaldo\b/gi,"Ariovaldo"],[/\bAriovaldo\b/gi,"Ariovaldo"],
+
+    [/\bJD\.?\b/gi,"Jardim"],[/\bVl\.?\b/gi,"Vila"],[/\bPq\.?\b/gi,"Parque"]
+  ];
+  mapa.forEach(function(m){ t=t.replace(m[0],m[1]); });
+  return t.replace(/\s+/g," ").trim();
+}
+function vvTokensChave(texto){
+  var stop={rua:1,avenida:1,rodovia:1,estrada:1,travessa:1,praca:1,segundo:1,primeiro:1,
+    terceiro:1,sargento:1,tenente:1,capitao:1,coronel:1,major:1,aviador:1,aeronautica:1,
+    da:1,de:1,do:1,das:1,dos:1,e:1,em:1,numero:1,n:1};
+  return vvSemAcento(vvExpandirEndereco(texto)).toLowerCase()
+    .replace(/[^a-z0-9\s]/g," ").split(/\s+/)
+    .filter(function(w){ return w && !stop[w] && !/^\d+$/.test(w); });
+}
+function vvVariantesEndereco(texto){
+  var original=String(texto||"").trim();
+  var expandido=vvExpandirEndereco(original);
+  var semNumero=expandido.replace(/,?\s*\b\d{1,6}\b\s*$/,"").trim();
+  var chave=vvTokensChave(original).join(" ");
+  var temCidade=/guarulhos|sao paulo|são paulo/i.test(original);
+  var vars=[];
+  function add(v){ v=String(v||"").trim(); if(v.length>=3&&vars.indexOf(v)<0)vars.push(v); }
+  add(expandido+(temCidade?"":", Guarulhos"));
+  if(chave)add(chave+(temCidade?"":" Guarulhos"));
+  add(semNumero+(temCidade?"":", Guarulhos"));
+  add(original);
+  if(chave)add(chave);
+  return vars;
+}
+function vvPhotonBuscar(consulta,signal){
+  var url="https://photon.komoot.io/api/?limit=8&lat="+VV_GRU.lat+"&lon="+VV_GRU.lng
+    +"&q="+encodeURIComponent(consulta);
+  return fetchJson(url,signal).then(function(data){
+    return ((data&&data.features)||[]).filter(function(f){
+      return f.geometry&&f.geometry.coordinates&&f.properties
+        &&(!f.properties.countrycode||f.properties.countrycode==="BR");
+    }).map(function(f){
+      var p=f.properties;
+      return {lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0],
+        label:photonLabel(p),name:p.name||"",street:p.street||"",
+        housenumber:p.housenumber||"",district:p.district||p.locality||"",
+        city:p.city||"",state:p.state||""};
+    }).filter(function(r){return r.label;});
+  });
+}
+function vvPontuarEndereco(r,texto){
+  var tokens=vvTokensChave(texto);
+  var alvo=vvSemAcento((r.label+" "+r.name+" "+r.street)).toLowerCase();
+  var pontos=0;
+  tokens.forEach(function(w){ if(alvo.indexOf(w)>=0)pontos+=2; });
+  if(/guarulhos/i.test(r.city))pontos+=5;
+  else if(/sao paulo/i.test(vvSemAcento(r.city)))pontos+=1;
+  var d=vvHaversineM(VV_GRU.lat,VV_GRU.lng,r.lat,r.lng);
+  if(d!=null&&d<15000)pontos+=2;
+  if(r.housenumber)pontos+=1;
+  return pontos;
+}
+function vvBuscarEnderecos(texto,signal){
+  var vars=vvVariantesEndereco(texto);
+  var achados=[],vistos={};
+  function juntar(lista){
+    (lista||[]).forEach(function(r){
+      var k=r.label+"|"+r.lat.toFixed(5)+"|"+r.lng.toFixed(5);
+      if(!vistos[k]){vistos[k]=1;r._pontos=vvPontuarEndereco(r,texto);achados.push(r);}
+    });
+  }
+  var cadeia=Promise.resolve();
+  vars.slice(0,3).forEach(function(v){
+    cadeia=cadeia.then(function(){
+      if(achados.length>=6)return null;
+      return vvPhotonBuscar(v,signal).then(juntar).catch(function(){return null;});
+    });
+  });
+  return cadeia.then(function(){
+    achados.sort(function(a,b){return b._pontos-a._pontos;});
+    return achados.slice(0,6);
+  });
+}
+/* geocode() da rota passa a usar as variantes (mesma assinatura). */
+function geocode(text,signal){
+  return vvBuscarEnderecos(text,signal).then(function(lista){
+    if(!lista.length)return null;
+    var r=lista[0];
+    var numero=(String(text).match(/\b(\d{1,6})\b\s*$/)||[])[1];
+    var label=r.label;
+    if(numero&&!r.housenumber&&label.indexOf(numero)<0)label=label+", "+numero;
+    return {lat:r.lat,lng:r.lng,label:label,text:text};
+  });
+}
+var vvSugTimers={},vvSugSeq={};
+function vvFecharSugestoes(input){
+  var box=input&&input.closest(".line")&&input.closest(".line").nextElementSibling;
+  if(box&&box.classList.contains("addr-sug"))box.remove();
+}
+function vvMostrarSugestoes(input,flow,idx,lista,digitada){
+  vvFecharSugestoes(input);
+  if(!lista.length)return;
+  var linha=input.closest(".line"); if(!linha)return;
+  var box=document.createElement("div");
+  box.className="addr-sug"; box.setAttribute("role","listbox");
+  box.innerHTML=lista.map(function(r,i){
+    var detalhe=[r.district,r.city,r.state].filter(Boolean).join(" · ");
+    return "<button type='button' role='option' data-vv-sug='"+i+"'>"
+      +"<span>"+(r._fav?"<span class='favtag'>★ Favorito</span><br>":"")
+      +stEsc(r.label)+(detalhe?"<small>"+stEsc(detalhe)+"</small>":"")+"</span></button>";
+  }).join("");
+  linha.parentNode.insertBefore(box,linha.nextSibling);
+  box.querySelectorAll("[data-vv-sug]").forEach(function(btn){
+    btn.addEventListener("mousedown",function(ev){ev.preventDefault();});
+    btn.addEventListener("click",function(){
+      var r=lista[Number(btn.getAttribute("data-vv-sug"))];
+      vvEscolherEndereco(input,flow,idx,r,digitada);
+    });
+  });
+}
+function vvEscolherEndereco(input,flow,idx,r,digitada){
+  var numero=(String(digitada||input.value).match(/\b(\d{1,6})\b\s*$/)||[])[1];
+  var label=r.label;
+  if(numero&&!r.housenumber&&label.indexOf(numero)<0)label=label+", "+numero;
+  input.value=label;
+  vvFecharSugestoes(input);
+  var F=ROUTES[flow];
+  var pt={lat:r.lat,lng:r.lng,label:label,text:label,confirmado:false};
+  if(idx==null||idx<0){ F.originText=label; F.originPt=pt; F.originFromGps=false; }
+  else if(F.dests[idx]){ F.dests[idx].text=label; F.dests[idx].pt=pt; }
+  invalidateRoute(flow,"stale"); renderRouteUI(flow); scheduleRoute(flow,150);
+  vvMostrarPinbar(input,flow,idx,pt);
+  input.focus();
+}
+function vvMostrarPinbar(input,flow,idx,pt){
+  var antiga=document.getElementById("vv-pinbar"); if(antiga)antiga.remove();
+  var linha=input.closest(".line"); if(!linha)return;
+  var bar=document.createElement("div");
+  bar.className="pinbar"; bar.id="vv-pinbar";
+  bar.innerHTML="<span style='flex:1;min-width:180px'>📍 Pino em <strong>"+stEsc(pt.label)
+    +"</strong>. Confira no mapa abaixo se é o lugar certo.</span>"
+    +"<button type='button' class='btn small' data-vv-pin-ok='1'>Está certo</button>"
+    +"<button type='button' class='btn ghost small' data-vv-pin-fav='1'>★ Favoritar</button>"
+    +"<button type='button' class='btn ghost small' data-vv-pin-trocar='1'>Trocar</button>";
+  var sug=linha.nextElementSibling;
+  if(sug&&sug.classList.contains("addr-sug"))linha.parentNode.insertBefore(bar,sug.nextSibling);
+  else linha.parentNode.insertBefore(bar,linha.nextSibling);
+  bar.querySelector("[data-vv-pin-ok]").addEventListener("click",function(){
+    pt.confirmado=true; bar.remove();
+    if(window.toast)toast("Ponto confirmado: "+pt.label);
+  });
+  bar.querySelector("[data-vv-pin-fav]").addEventListener("click",function(){
+    vvFavEndereco(pt.label,pt.lat,pt.lng);
+  });
+  bar.querySelector("[data-vv-pin-trocar]").addEventListener("click",function(){
+    pt.confirmado=false; bar.remove(); input.focus(); input.select();
+    vvAgendarSugestoes(input,flow,idx,true);
+  });
+}
+function vvAgendarSugestoes(input,flow,idx,forcar){
+  var chave=flow+":"+(idx==null?"origem":idx);
+  clearTimeout(vvSugTimers[chave]);
+  var texto=input.value.trim();
+  if(texto.length<3&&!forcar){
+    var favs=(vvFavs().enderecos||[]).map(function(f){
+      return {label:f.label,lat:f.lat,lng:f.lng,district:"",city:"",state:"",housenumber:"",_fav:true};
+    });
+    vvMostrarSugestoes(input,flow,idx,favs,texto);
+    return;
+  }
+  var seq=(vvSugSeq[chave]=(vvSugSeq[chave]||0)+1);
+  vvSugTimers[chave]=setTimeout(function(){
+    var favs=(vvFavs().enderecos||[]).filter(function(f){
+      return vvSemAcento(f.label).toLowerCase().indexOf(vvSemAcento(texto).toLowerCase())>=0;
+    }).map(function(f){
+      return {label:f.label,lat:f.lat,lng:f.lng,district:"",city:"",state:"",housenumber:"",_fav:true};
+    });
+    vvBuscarEnderecos(texto).then(function(lista){
+      if(vvSugSeq[chave]!==seq||document.activeElement!==input)return;
+      vvMostrarSugestoes(input,flow,idx,favs.concat(lista).slice(0,7),texto);
+    }).catch(function(){});
+  },380);
+}
+document.addEventListener("input",function(e){
+  var input=e.target;
+  if(!input||!input.id)return;
+  if(input.id==="addr-origin")vvAgendarSugestoes(input,input.getAttribute("data-flow"),-1);
+  else if(/^addr-dest-\d+$/.test(input.id))
+    vvAgendarSugestoes(input,input.getAttribute("data-flow"),Number(input.getAttribute("data-idx")||0));
+  else if(input.id==="home-origin")vvAgendarSugestoes(input,"ride",-1);
+  else if(input.id==="home-dest")vvAgendarSugestoes(input,"ride",0);
+});
+document.addEventListener("focusin",function(e){
+  var input=e.target;
+  if(input&&(input.id==="addr-origin"||input.id==="home-origin"||input.id==="home-dest"
+      ||/^addr-dest-\d+$/.test(input.id||""))&&input.value.trim().length<3){
+    var flow=input.getAttribute("data-flow")||"ride";
+    var idx=input.id==="addr-origin"||input.id==="home-origin"?-1
+      :input.id==="home-dest"?0:Number(input.getAttribute("data-idx")||0);
+    vvAgendarSugestoes(input,flow,idx);
+  }
+});
+document.addEventListener("click",function(e){
+  if(!e.target.closest(".addr-sug")&&!e.target.closest(".searchbox"))
+    document.querySelectorAll(".addr-sug").forEach(function(b){b.remove();});
+});
+/* pino escolhido e nao confirmado bloqueia a confirmacao do pedido */
+window.addEventListener("click",function(e){
+  var btn=e.target.closest&&e.target.closest("[data-act='confirm-ride'],[data-act='confirm-delivery'],[data-act='confirm-company']");
+  if(!btn)return;
+  var flow=btn.getAttribute("data-act")==="confirm-ride"?"ride"
+    :btn.getAttribute("data-act")==="confirm-delivery"?"delivery":"company";
+  var F=ROUTES[flow]; if(!F)return;
+  var pendente=[F.originPt].concat(F.dests.map(function(d){return d.pt;}))
+    .some(function(pt){return pt&&pt.confirmado===false;});
+  if(pendente){
+    e.preventDefault(); e.stopPropagation();
+    if(window.toast)toast("Confira o pino no mapa e toque em “Está certo” antes de confirmar.");
+    var bar=document.getElementById("vv-pinbar");
+    if(bar)bar.scrollIntoView({behavior:"smooth",block:"center"});
+  }
+},true);
+
+/* ---------- 1) ofertas multiplas: escolher entre varias ---------- */
+async function stInjetarOfertas(){
+  const pad=document.querySelector(".pad"); if(!pad)return;
+  let box=document.getElementById("st-ofertas-card");
+  if(!box){box=document.createElement("div");box.id="st-ofertas-card";pad.appendChild(box);}
+  try{
+    const j=await stRpc("listar_ofertas_profissional");
+    const ofertas=(j.ofertas||[]).slice().sort(function(a,b){
+      return String(a.expira_em||"").localeCompare(String(b.expira_em||""));
+    });
+    if(!ofertas.length){box.innerHTML="";return;}
+    const modLabel={economica:"Econômica",normal:"Normal",urgente:"Urgente"};
+    let novas=0;
+    const cabecalho=ofertas.length>1
+      ?"<div class='offercount'>"+ofertas.length+" solicitações para você — escolha uma</div>"
+        +"<p class='hint'>Toque em Aceitar na que você quer fazer. As outras continuam para outros profissionais, sem punição para você.</p>"
+      :"<div class='offercount'>1 solicitação para você</div>";
+    box.innerHTML=cabecalho+ofertas.map(function(o){
+      if(!stOfertasVistas.has(o.oferta_id)){stOfertasVistas.add(o.oferta_id);novas++;}
+      const distRet=stDistTexto(o.distancia_profissional_retirada_m!=null
+        ?o.distancia_profissional_retirada_m:o.distancia_retirada_m);
+      const titulo=o.tipo==="corrida"?"Corrida"
+        :o.tipo==="entrega_empresarial"
+          ?"Entrega empresarial "+(modLabel[o.modalidade_empresarial]||""):"Entrega";
+      const neg=o.negociacao_ativa;
+      const valorCheio=o.valor_profissional_centavos!=null?o.valor_profissional_centavos:o.preco_final_centavos;
+      const rapidos=(o.valores_rapidos_contraproposta||[]).map(function(v){
+        return "<button type='button' class='btn ghost small' data-st-contra='"+o.oferta_id
+          +"' data-st-valor='"+v+"'>Contrapropor "+stBrl(v)+"</button>";
+      }).join(" ");
+      return "<div class='request' role='alert'><div class='head'><span class='pill blue'>Nova solicitação</span>"
+      +"<strong>"+stEsc(titulo)+"</strong>"
+      +(o.veiculo?"<span class='pill grey'>"+stEsc(o.veiculo)+"</span>":"")
+      +(neg?"<span class='pill amber'>Econômica negociável</span>":"")
+      +(o.ida_volta?"<span class='pill amber'>Ida e volta</span>":"")
+      +(o.expira_em?"<span class='pill grey' style='margin-left:auto'>responda em <span data-expira-em='"+stEsc(o.expira_em)+"'>"+stTempoRestante(o.expira_em)+"</span></span>":"")
+      +"</div>"
+      +"<p><strong>Retirada:</strong> "+stEsc(o.origem_texto)+"<br><strong>Destino:</strong> "+stEsc(o.destino_texto)+"</p>"
+      +(o.paradas&&o.paradas.length>1?"<p>Entregas:<br>"+stParadasTexto(o.paradas)+"</p>":"")
+      +"<p>Distância do trajeto: "+(o.distancia_rota_m/1000).toFixed(1).replace(".",",")+" km"
+      +(distRet?" · retirada a "+distRet+" de você":"")
+      +(o.passageiro_precisao_m!=null?" · ponto do cliente ±"+o.passageiro_precisao_m+" m":"")+"</p>"
+      +(o.objeto_descricao?"<p>Objeto: "+stEsc(o.objeto_descricao)+"</p>":"")
+      +(neg
+        ?"<div class='lbl'>Oferta do cliente</div><div class='bigprice'>"+stBrl(o.oferta_cliente_centavos)+"</div>"
+          +"<p class='hint'>Preço fechado de referência: "+stBrl(o.preco_referencia_centavos)
+          +(o.negociacao_expira_em?" · negociação expira em <span data-expira-em='"+stEsc(o.negociacao_expira_em)+"'>"+stTempoRestante(o.negociacao_expira_em)+"</span>":"")
+          +". Aceite a oferta, recuse sem punição ou contraproponha:</p>"
+          +"<div class='row' style='flex-wrap:wrap;gap:6px'>"+rapidos+"</div>"
+          +"<div class='field' style='margin-top:8px'><label>Outro valor (R$)</label>"
+          +"<input id='st-contra-"+o.oferta_id+"' inputmode='decimal' placeholder='Ex.: 23,00'></div>"
+          +"<button type='button' class='btn ghost small' data-st-contra-enviar='"+o.oferta_id+"'>Enviar contraproposta</button>"
+        :"<div class='lbl'>Você recebe (valor cheio)</div><div class='bigprice'>"+stBrl(valorCheio)+"</div>"
+          +(o.fidelidade_desconto_centavos>0
+            ?"<p class='hint'>O cliente tem desconto de fidelidade de "+stBrl(o.fidelidade_desconto_centavos)
+              +" — esse desconto é da plataforma, <strong>não sai do seu valor</strong>.</p>":""))
+      +"<div class='row'><button type='button' class='btn danger' data-st-recusar='"+o.oferta_id+"'>Recusar</button>"
+      +"<button type='button' class='btn green' data-st-aceitar='"+o.oferta_id+"' data-st-sol='"+o.solicitacao_id+"'>"
+      +(neg?"Aceitar oferta":"Aceitar esta")+"</button></div>"
+      +"<p class='hint'>Recusar não gera punição.</p></div>";
+    }).join("");
+    if(novas>0)vvBeep(2);
+  }catch(e){box.innerHTML="<div class='alert red'><span>"+stEsc(stMsgErro(e))+"</span></div>";}
+}
+
+/* ---------- 3+10+11) servico em andamento: dados reais, relogio, proximidade ---------- */
+var vvProxAvisado={};
+function vvAlertaProximidade(chave,distM,texto){
+  if(distM==null||distM>300)return "";
+  if(!vvProxAvisado[chave]){
+    vvProxAvisado[chave]=1; vvBeep(3);
+    var b=stBridge();
+    try{ if(b&&b.notifyOffer)b.notifyOffer("VAI E VEM — bem perto",texto); }catch(e){}
+    if(window.toast)toast(texto);
+  }
+  return "<div class='proxalert' role='alert'>🔔 "+stEsc(texto)+" ("+stDistTexto(distM)+")</div>";
+}
+async function stRenderServico(){
+  const pad=document.querySelector(".pad"); if(!pad||!stSolicitacaoId||!stToken)return;
+  let box=document.getElementById("st-servico-card");
+  if(!box){box=document.createElement("div");box.id="st-servico-card";pad.appendChild(box);}
+  try{
+    const a=await stRpc("acompanhamento_solicitacao",{p_solicitacao_id:stSolicitacaoId});
+    stAcompAtual=a;
+    if(a.situacao==="chegou_retirada"||a.situacao==="em_andamento")stChegou=true;
+    const distRet=a.distancia_profissional_retirada_m;
+    const pend=(a.paradas||[]).filter(function(p){return p.situacao==="pendente";});
+    const nav=stDestinoNavegacao(a);
+    const valorCheio=a.valor_profissional_centavos!=null?a.valor_profissional_centavos:a.preco_final_centavos;
+    const titulo=a.tipo==="corrida"?"Corrida":a.tipo==="entrega_empresarial"?"Entrega empresarial":"Entrega";
+    let acao="";
+    if(a.situacao==="aceita")acao="<button type='button' class='btn green' data-st-servico='iniciar'>Ir até a retirada (iniciar deslocamento)</button>"
+      +"<p class='hint'>Toque quando sair: é esse marco que separa cancelamento grátis de cancelamento com taxa de R$ 5,00 para o cliente.</p>";
+    else if(a.situacao==="a_caminho_retirada")acao="<button type='button' class='btn green' data-st-servico='cheguei'>CHEGUEI</button>"
+      +"<p class='hint'>"+stEsc(vvEsperaRegraTexto(a))+". O relógio da espera começa quando você tocar CHEGUEI.</p>";
+    else if(a.situacao==="chegou_retirada")acao="<button type='button' class='btn green' data-st-servico='retomar'>Retomar após espera</button>"
+      +"<p class='hint'>Ao retomar, só o tempo além do grátis é cobrado do cliente e somado ao seu valor.</p>";
+    else if(a.situacao==="em_andamento")acao="<button type='button' class='btn green' data-st-servico='concluir'>Concluir serviço</button>";
+    let prox="";
+    if(a.situacao==="a_caminho_retirada")
+      prox=vvAlertaProximidade("pro-ret-"+stSolicitacaoId,distRet,"Você está bem perto da retirada.");
+    if(a.situacao==="em_andamento"&&a.profissional_lat!=null){
+      const alvo=pend.length?pend[0]:a;
+      const dDest=vvHaversineM(a.profissional_lat,a.profissional_lng,
+        alvo.lat!=null?alvo.lat:a.destino_lat,alvo.lng!=null?alvo.lng:a.destino_lng);
+      prox=vvAlertaProximidade("pro-dest-"+stSolicitacaoId,dDest,"Você está bem perto da entrega.");
+    }
+    box.innerHTML="<div class='card' style='text-align:left'>"
+      +"<strong>"+stEsc(titulo)+" · "+stEsc(stSituacaoTexto(a.situacao))+"</strong>"
+      +prox
+      +"<div class='kv'><span>Você recebe (valor cheio)</span><strong>"+stBrl(valorCheio)+"</strong></div>"
+      +(a.fidelidade_desconto_centavos>0
+        ?"<p class='hint'>Cliente com desconto de fidelidade de "+stBrl(a.fidelidade_desconto_centavos)
+          +" — a plataforma cobre, seu valor continua cheio.</p>":"")
+      +(a.negociacao_ativa?"<div class='kv'><span>Negociação</span><strong>oferta "+stBrl(a.oferta_cliente_centavos)
+        +" · referência "+stBrl(a.preco_referencia_centavos)+"</strong></div>":"")
+      +(a.ida_volta?"<div class='kv'><span>Ida e volta</span><strong>Sim — voltar à retirada depois</strong></div>":"")
+      +(a.distancia_rota_m?"<div class='kv'><span>Distância do trajeto</span><strong>"
+        +(a.distancia_rota_m/1000).toFixed(1).replace(".",",")+" km</strong></div>":"")
+      +"<div class='kv'><span>Retirada</span><strong style='text-align:right'>"+stEsc(a.origem_texto||"")+"</strong></div>"
+      +(distRet!=null?"<div class='kv'><span>Retirada a</span><strong>"+stDistTexto(distRet)+" de você</strong></div>":"")
+      +"<div class='kv'><span>Destino</span><strong style='text-align:right'>"+stEsc(a.destino_texto||"")+"</strong></div>"
+      +(a.objeto_descricao?"<div class='kv'><span>Objeto</span><strong style='text-align:right'>"+stEsc(a.objeto_descricao)+"</strong></div>":"")
+      +"<div class='kv'><span>Espera</span><strong style='text-align:right'>"+stEsc(vvEsperaRegraTexto(a))+"</strong></div>"
+      +vvRelogioEsperaHtml(a)
+      +(a.espera_valor_centavos>0?"<div class='kv'><span>Espera cobrada</span><strong>"+stBrl(a.espera_valor_centavos)+"</strong></div>":"")
+      +(nav?"<div style='height:10px'></div><button type='button' class='btn' data-st-nav='1'>Navegar até "+stEsc(nav.rotulo)+"</button>"
+           +"<p class='hint'>Abre a navegação no Google Maps (ou no app de mapas do celular).</p>":"")
+      +(pend.length>1
+        ?"<div class='sect'>Ordem das entregas</div>"
+          +pend.map(function(p,i){return "<div class='kv'><span>"+(i+1)+". "+stEsc(p.endereco_texto)+"</span>"
+            +"<span class='stopctl' style='display:inline-flex;gap:4px'>"
+            +"<button type='button' data-st-parada-up='"+i+"' aria-label='Subir entrega "+(i+1)+"'"+(i===0?" disabled":"")+">↑</button>"
+            +"<button type='button' data-st-parada-down='"+i+"' aria-label='Descer entrega "+(i+1)+"'"+(i===pend.length-1?" disabled":"")+">↓</button>"
+            +"</span></div>";}).join("")
+          +"<p class='hint'>Você pode mudar a ordem da rota. O preço não muda.</p>"
+        :(a.paradas&&a.paradas.length>1?"<div class='kv'><span>Entregas</span><strong style='text-align:right'>"
+            +stParadasTexto(a.paradas)+"</strong></div>":""))
+      +(acao?"<div style='height:10px'></div>"+acao:"")
+      +"</div>";
+    vvTickRelogios();
+  }catch(e){box.innerHTML="<div class='card'><strong>"+stEsc(stMsgErro(e))+"</strong></div>";}
+}
+
+/* ---------- 6+7+10+11) acompanhamento do cliente / detalhe do pedido ---------- */
+async function stInjetarAcompanhamento(){
+  const pad=document.querySelector(".pad"); if(!pad||!stSolicitacaoId)return;
+  let box=document.getElementById("st-track-card");
+  if(!box){box=document.createElement("div");box.id="st-track-card";box.className="card";
+    box.style.textAlign="left";pad.appendChild(box);}
+  try{
+    let a;
+    try{ a=await stRpc("detalhe_pedido_v12",{p_solicitacao_id:stSolicitacaoId}); }
+    catch(e){ a=await stRpc("acompanhamento_solicitacao",{p_solicitacao_id:stSolicitacaoId}); }
+    if(a.tracking){
+      a.profissional_lat=a.tracking.profissional_lat; a.profissional_lng=a.tracking.profissional_lng;
+      if(a.distancia_profissional_retirada_m==null)a.distancia_profissional_retirada_m=a.tracking.distancia_profissional_retirada_m;
+      if(!a.profissional_nome)a.profissional_nome=a.tracking.profissional_nome;
+      if(!a.profissional_placa)a.profissional_placa=a.tracking.profissional_placa;
+    }
+    if(a.contrapropostas&&!a.contrapropostas_pendentes)
+      a.contrapropostas_pendentes=a.contrapropostas.filter(function(c){return !c.situacao||c.situacao==="pendente";});
+    stAcompAtual=a;
+    const distRet=a.distancia_profissional_retirada_m;
+    const ativa=["criada","ofertada","aceita","a_caminho_retirada","chegou_retirada","em_andamento"].indexOf(a.situacao)>=0;
+    const contra=(a.contrapropostas_pendentes||[]).map(function(c){
+      return "<div class='kv'><span>Contraproposta de "+stEsc(c.profissional_nome||"profissional")
+      +(c.profissional_placa?" · "+stEsc(c.profissional_placa):"")
+      +(c.expira_em?" · expira em <span data-expira-em='"+stEsc(c.expira_em)+"'>"+stTempoRestante(c.expira_em)+"</span>":"")
+      +"</span><strong>"+stBrl(c.valor_centavos)+"</strong></div>"
+      +"<div class='row'><button type='button' class='btn danger small' data-st-contra-recusar='"+c.negociacao_id+"'>Recusar</button>"
+      +"<button type='button' class='btn green small' data-st-contra-aceitar='"+c.negociacao_id+"'>Aceitar "+stBrl(c.valor_centavos)+"</button></div>";
+    }).join("");
+    let prox="";
+    if(["aceita","a_caminho_retirada"].indexOf(a.situacao)>=0)
+      prox=vvAlertaProximidade("cli-ret-"+stSolicitacaoId,distRet,
+        "O profissional está bem perto da retirada. Prepare-se!");
+    if(a.situacao==="em_andamento"&&a.profissional_lat!=null&&a.destino_lat!=null)
+      prox=vvAlertaProximidade("cli-dest-"+stSolicitacaoId,
+        vvHaversineM(a.profissional_lat,a.profissional_lng,a.destino_lat,a.destino_lng),
+        "O profissional está bem perto da entrega.");
+    box.innerHTML="<strong>"+stEsc(stSituacaoTexto(a.situacao))+"</strong>"
+      +(a.procurando_profissional?"<p class='hint'>Procurando profissional…"
+        +(a.ofertas_pendentes?" ("+a.ofertas_pendentes+" oferta(s) aguardando resposta)":"")+"</p>":"")
+      +prox
+      +"<div class='kv'><span>Retirada</span><strong style='text-align:right'>"+stEsc(a.origem_texto||"")+"</strong></div>"
+      +"<div class='kv'><span>Destino</span><strong style='text-align:right'>"+stEsc(a.destino_texto||"")+"</strong></div>"
+      +"<div class='kv'><span>Preço final</span><strong>"+stBrl(a.preco_final_centavos)+"</strong></div>"
+      +(a.fidelidade_desconto_centavos>0
+        ?"<div class='kv'><span>Fidelidade</span><strong>você economizou "+stBrl(a.fidelidade_desconto_centavos)+"</strong></div>"
+          +"<p class='hint'>Desconto já incluído no preço final. O profissional recebe o valor cheio — o desconto não sai dele.</p>":"")
+      +(a.negociacao_ativa
+        ?"<div class='kv'><span>Sua oferta (Econômica)</span><strong>"+stBrl(a.oferta_cliente_centavos)+"</strong></div>"
+          +"<div class='kv'><span>Preço fechado de referência</span><strong>"+stBrl(a.preco_referencia_centavos)+"</strong></div>"
+          +(a.negociacao_expira_em?"<div class='kv'><span>Negociação expira em</span><strong data-expira-em='"+stEsc(a.negociacao_expira_em)+"'>"+stTempoRestante(a.negociacao_expira_em)+"</strong></div>":"")
+          +contra
+          +(ativa?"<button type='button' class='btn ghost small' data-st-neg-encerrar='1'>Desistir de negociar e voltar ao preço fechado</button>":"")
+        :"")
+      +(a.situacao==="expirada_sem_aceite"
+        ?"<p class='hint'>Ninguém aceitou no prazo e o pedido expirou sem cobrança. Você pode pedir de novo pelo preço fechado.</p>":"")
+      +(a.desconto_indicacao_centavos>0
+        ?"<div class='kv'><span>Desconto de indicação aplicado</span><strong>− "+stBrl(a.desconto_indicacao_centavos)+"</strong></div>":"")
+      +(a.ida_volta?"<div class='kv'><span>Ida e volta</span><strong>Sim</strong></div>":"")
+      +(a.forma_pagamento?"<div class='kv'><span>Pagamento</span><strong>"
+        +(a.forma_pagamento==="contrato"?"Faturamento pelo contrato":"Individual")+"</strong></div>":"")
+      +(a.paradas&&a.paradas.length>1?"<div class='kv'><span>Entregas</span><strong style='text-align:right'>"
+        +stParadasTexto(a.paradas)+"</strong></div>":"")
+      +(a.profissional_nome?"<div class='kv'><span>Profissional</span><strong>"
+        +stEsc(a.profissional_nome)+(a.profissional_placa?" · "+stEsc(a.profissional_placa):" · placa não cadastrada")+"</strong></div>"
+        +"<button type='button' class='btn ghost small' data-vv-fav-pro='1'>★ "
+        +(a.favorito_profissional?"Profissional favoritado":"Favoritar profissional")+"</button>":"")
+      +(distRet!=null&&ativa?"<div class='kv'><span>Profissional até a retirada</span><strong>"+stDistTexto(distRet)+"</strong></div>":"")
+      +(a.profissional_lat!=null&&ativa
+        ?"<div class='kv'><span>Acompanhamento</span><strong><a href='https://www.google.com/maps/search/?api=1&query="
+          +a.profissional_lat+","+a.profissional_lng+"' target='_blank' rel='noopener'>Ver onde ele está no mapa</a></strong></div>":"")
+      +"<div class='kv'><span>Espera</span><strong style='text-align:right'>"+stEsc(vvEsperaRegraTexto(a))+"</strong></div>"
+      +vvRelogioEsperaHtml(a)
+      +(a.espera_valor_centavos>0?"<div class='kv'><span>Espera cobrada</span><strong>"+stBrl(a.espera_valor_centavos)+"</strong></div>":"")
+      +(a.taxa_cancelamento_centavos>0?"<div class='kv'><span>Taxa de cancelamento</span><strong>"+stBrl(a.taxa_cancelamento_centavos)+"</strong></div>":"")
+      +(ativa
+        ?"<p class='hint'><strong>Cancelamento:</strong> "
+          +(a.deslocamento_iniciado_em
+            ?"o profissional já está a caminho — cancelar agora tem taxa de <strong>R$ 5,00</strong>."
+            :"grátis por enquanto. Depois que o profissional sair para a retirada, cancelar tem taxa de <strong>R$ 5,00</strong>.")
+          +"</p><button type='button' class='btn danger small' data-st-cancelar-cliente='1'>Cancelar pedido</button>"
+        :"")
+      +"<div style='height:10px'></div>"
+      +"<button type='button' class='btn ghost small' data-st-pix-criar='1'>Pix — SIMULAÇÃO (NÃO PAGAR)</button>"
+      +(stPixAtual&&stPixAtual.solicitacao_id===stSolicitacaoId
+        ?"<p class='hint'><strong>SIMULAÇÃO — NÃO PAGAR.</strong> Cobrança simulada de "
+          +stBrl(stPixAtual.valor_centavos)+" · situação: "+stEsc(stPixAtual.situacao)
+          +"<br>Código simulado: "+stEsc(stPixAtual.copia_cola_simulado||"")
+          +"<br>ID: "+stEsc(stPixAtual.pix_transacao_id)
+          +(window.S&&S.ehAdmin
+            ?"<br><button type='button' class='btn small' data-st-pix-confirmar='"+stPixAtual.pix_transacao_id+"'>Confirmar simulação (admin)</button>"
+            :"<br>A confirmação da simulação é feita pelo administrador.")
+          +"</p>":"");
+    const favBtn=box.querySelector("[data-vv-fav-pro]");
+    if(favBtn)favBtn.addEventListener("click",async function(){
+      vvFavProfissional(a.profissional_nome,a.profissional_placa);
+      try{ await stRpc("definir_favorito_profissional_v12",
+        {p_solicitacao_id:stSolicitacaoId,p_favorito:true}); }catch(e){}
+    });
+    vvTickRelogios();
+    if(stTrackTimer)clearInterval(stTrackTimer);
+    if(ativa)stTrackTimer=setInterval(stInjetarAcompanhamento,5000);
+  }catch(e){box.innerHTML="<strong>"+stEsc(stMsgErro(e))+"</strong>";}
+}
+/* detalhe do pedido (clique em Meus pedidos / Serviços) */
+SCR["order-detail"]=function(){
+  var pro=S.env==="profissional";
+  return topbar("Detalhe do pedido",pro?"r-orders":"p-orders")
+  +'<div class="pad"><p class="sub" style="margin-top:8px">Status, acompanhamento e cancelamento deste pedido, direto do servidor.</p>'
+  +'<div id="st-track-card" class="card" style="text-align:left"><p class="hint" style="margin:0">Carregando pedido…</p></div>'
+  +(pro?'<button type="button" class="btn" data-go="active">Abrir serviço em andamento</button><div style="height:10px"></div>':'')
+  +'<button type="button" class="btn ghost" data-go="'+(pro?"r-orders":"p-orders")+'">Voltar à lista</button></div>';
+};
+document.addEventListener("click",function(e){
+  var row=e.target.closest&&e.target.closest("[data-st-order]");
+  if(!row)return;
+  e.preventDefault(); e.stopPropagation();
+  stSolicitacaoId=row.getAttribute("data-st-order");
+  try{ localStorage.setItem("st_solicitacao_id",stSolicitacaoId); }catch(err){}
+  if(window.go)go("order-detail");
+  stInjetarAcompanhamento();
+},true);
+/* pedidos com campos reais extras (datas/modalidade) */
+async function stCarregarPedidos(){
+ try{
+  const j=await stRpc("minhas_solicitacoes");
+  const lista=(j.solicitacoes||[]).map(function(x){return {
+   icon:x.tipo==="corrida"?(x.veiculo==="moto"?"bike":"car"):"pkg",
+   t:(x.tipo==="corrida"?"Corrida de "+x.veiculo:x.tipo==="entrega_empresarial"?"Entrega empresarial":"Entrega")
+     +(x.ida_volta?" (ida e volta)":""),
+   d:x.origem_texto+" → "+x.destino_texto+" · "+stSituacaoPedidoTexto(x.situacao),
+   v:x.preco_final_centavos/100, st:stSituacaoPedidoTexto(x.situacao),
+   cls:x.situacao==="concluida"?"green":(x.situacao.indexOf("cancelada")===0?"red":"amber"),
+   souProfissional:!!x.sou_profissional, solicitacaoId:x.solicitacao_id,
+   situacao:x.situacao, criadaEm:x.criada_em, concluidaEm:x.concluida_em,
+   formaPagamento:x.forma_pagamento, tipo:x.tipo};});
+  if(window.S){
+   S.ordersP=lista.filter(function(x){return !x.souProfissional;});
+   S.ordersPro=lista.filter(function(x){return x.souProfissional;});
+  }
+ }catch(e){}
+}
+function vvGanhosHoje(){
+  var hoje=new Date().toDateString(), total=0;
+  (window.S?S.ordersPro:[]).forEach(function(o){
+    if(o.situacao==="concluida"&&o.concluidaEm&&new Date(o.concluidaEm).toDateString()===hoje)total+=o.v;
+  });
+  return total;
+}
+
+/* ---------- 4) carteira: somente dados reais do servidor ---------- */
+async function stCarregarCarteira(){
+  const box=document.getElementById("st-wallet-card"); if(!box)return;
+  if(!stToken){box.innerHTML="<div class='card'><strong>Carteira</strong>"
+    +"<p class='hint'>Entre na sua conta para ver saldo, pendente e disponível.</p></div>";return;}
+  try{
+    const r=await stRpc("minha_carteira_resumo");
+    const lista=await stRpc("listar_meus_resgates");
+    if(window.S){S.walletPro=r.disponivel_centavos/100;S.walletProPending=r.pendente_resgate_centavos/100;}
+    box.innerHTML="<div class='wallet'><div class='lbl'>Carteira profissional</div>"
+      +"<div class='bal'>"+stBrl(r.disponivel_centavos)+"</div>"
+      +"<div class='note'>Disponível agora. Repasse semanal toda <strong>segunda-feira</strong>"
+      +(r.proximo_repasse_em?" (próximo: "+stData(r.proximo_repasse_em)+")":"")
+      +". Precisa antes? Use o resgate antecipado abaixo.</div>"
+      +"<div class='split'><div><span>Saldo total</span><strong>"+stBrl(r.saldo_centavos)+"</strong></div>"
+      +"<div><span>Pendente (resgate reservado)</span><strong>"+stBrl(r.pendente_resgate_centavos)+"</strong></div></div></div>"
+      +"<div class='card'><div class='kv'><span>Total recebido em serviços</span><strong>"+stBrl(r.total_creditos_centavos||0)+"</strong></div>"
+      +"<div class='kv'><span>Total de débitos</span><strong>"+stBrl(r.total_debitos_centavos||0)+"</strong></div>"
+      +"<p class='hint'>Só entram aqui serviços e movimentações reais da sua conta — nenhum valor de exemplo.</p>"
+      +(movs.length?"<div class='sect'>Movimentações reais</div>"+movs.slice(0,15).map(function(m){
+          var v=m.valor_centavos!=null?m.valor_centavos:0;
+          return "<div class='kv'><span>"+stEsc(m.descricao||m.tipo||"Movimentação")
+            +(m.criado_em?"<br><small>"+new Date(m.criado_em).toLocaleDateString("pt-BR")+"</small>":"")
+            +"</span><strong>"+(m.tipo==="debito"?"− ":"")+stBrl(Math.abs(v))+"</strong></div>";
+        }).join(""):"<p class='hint'>Nenhuma movimentação ainda.</p>")
+      +(subsidios.length?"<p class='hint'>Descontos de fidelidade/indicação dos clientes foram cobertos pela plataforma ("+subsidios.length+" registro(s)) — seu valor continua cheio.</p>":"")
+      +"</div>"
+      +"<div class='card'><strong style='font-size:15px'>Resgate antecipado</strong>"
+      +"<div class='field' style='margin-top:10px'><label for='st-resgate-valor'>Valor do resgate (R$)</label>"
+      +"<input id='st-resgate-valor' inputmode='decimal' placeholder='Ex.: 50,00'></div>"
+      +"<button type='button' class='btn small' data-st-resgate='1'>Solicitar resgate antecipado</button>"
+      +"<p class='hint'>No teste não sai dinheiro de verdade: o administrador aprova e marca como pago no painel.</p>"
+      +(lista.resgates&&lista.resgates.length
+        ?"<div class='sect'>Meus resgates</div>"+lista.resgates.map(function(x){
+            return "<div class='kv'><span>"+stResgateSituacaoTexto(x.situacao)
+            +(x.tipo_resgate?" · "+(x.tipo_resgate==="semanal_segunda"?"repasse de segunda":"antecipado"):"")
+            +"</span><strong>"+stBrl(x.valor_centavos)+"</strong></div>";}).join("")
+        :"<p class='hint'>Nenhum resgate solicitado ainda.</p>")
+      +"</div>";
+  }catch(e){box.innerHTML="<div class='card'><strong>Carteira</strong>"
+    +"<p class='hint'>"+stEsc(stMsgErro(e))+"</p></div>";}
+}
+
+/* ---------- 5) perfil da empresa: acesso facil, creditos/limite ---------- */
+SCR["emp-profile"]=function(){
+  var nome="";
+  try{ nome=localStorage.getItem("st_empresa_nome")||""; }catch(e){}
+  if(stEstadoAtual&&stEstadoAtual.empresa_nome)nome=stEstadoAtual.empresa_nome;
+  return topbar("Minha empresa","p-home")
+  +'<div class="pad">'
+  +'<div class="hero"><h2>'+esc(nome||"Minha empresa")+'</h2><p>Perfil da sua empresa no VAI E VEM: contrato, créditos, limite e entregas.</p></div>'
+  +'<div id="vv-emp-card"><div class="card"><p class="hint" style="margin:0">Carregando dados da empresa…</p></div></div>'
+  +'<button type="button" class="btn" data-go="company">Solicitar entrega (SOU EMPRESA)</button>'
+  +'<div style="height:10px"></div><button type="button" class="btn ghost" data-go="contract">Contrato Empresarial</button>'
+  +'<div style="height:10px"></div><button type="button" class="btn ghost" data-go="p-orders">Meus pedidos</button>'
+  +'</div>';
+};
+async function vvCarregarEmpresa(){
+  var box=document.getElementById("vv-emp-card"); if(!box||box.dataset.vvLoaded)return;
+  box.dataset.vvLoaded="1";
+  if(!stToken){box.innerHTML="<div class='card'><p class='hint' style='margin:0'>Entre na sua conta para ver o perfil da empresa.</p></div>";return;}
+  var j=null;
+  try{ j=await stRpc("minha_empresa_v12",{p_empresa_id:null}); }catch(e){}
+  if(!j||!j.tem_empresa){
+    box.innerHTML="<div class='card'><strong style='font-size:15px'>Nenhuma empresa cadastrada nesta conta ainda</strong>"
+      +"<p class='hint'>Cadastre sua empresa no Contrato Empresarial ou solicite pelo SOU EMPRESA. Depois do cadastro, este perfil abre com contrato, créditos e limite.</p>"
+      +"<button type='button' class='btn small' data-go='contract'>Cadastrar minha empresa</button></div>";
+    return;
+  }
+  var emp=j.empresa||{},cred=j.credito||{},fid=j.fidelidade||{},contrato=j.contrato;
+  var sol=j.solicitacao_contrato;
+  var sitSol=sol?({registrada:"Solicitação registrada — aguardando análise",
+    em_analise:"Em análise administrativa",aprovada:"Aprovada",recusada:"Não aprovada"}[sol.situacao]||sol.situacao):null;
+  try{ if(emp.razao_social)localStorage.setItem("st_empresa_nome",emp.razao_social);
+       if(emp.empresa_id)localStorage.setItem("st_empresa_id",emp.empresa_id); }catch(e){}
+  var limiteHtml;
+  if(cred.tem_contrato_ativo){
+    var pct=cred.limite_centavos>0?Math.min(100,Math.round((cred.comprometido_centavos||0)/cred.limite_centavos*100)):0;
+    limiteHtml="<div class='wallet'><div class='lbl'>Crédito disponível da empresa</div>"
+      +"<div class='bal'>"+stBrl(cred.disponivel_centavos||0)+"</div>"
+      +"<div class='note'>Contrato ativo com faturamento. Uso do limite: "+pct+"%.</div>"
+      +"<div class='split'><div><span>Limite de crédito</span><strong>"+stBrl(cred.limite_centavos||0)+"</strong></div>"
+      +"<div><span>Comprometido</span><strong>"+stBrl(cred.comprometido_centavos||0)+"</strong></div></div></div>";
+  }else{
+    limiteHtml="<div class='card'><strong style='font-size:15px'>Créditos e limite</strong>"
+      +"<p class='hint'>"+(sitSol
+        ?"Contrato: "+stEsc(sitSol)+". Sem contrato ativo, a empresa paga por entrega no SOU EMPRESA. Quando o contrato for aprovado, limite e crédito disponível aparecem aqui."
+        :"Sem contrato ativo: você solicita e paga por entrega no SOU EMPRESA, como sempre. Com contrato aprovado, limite e crédito disponível aparecem aqui.")
+      +"</p></div>";
+  }
+  var faturas=j.faturas_abertas||[];
+  var pedidos=(j.pedidos_recentes||[]).map(function(x){return {
+    icon:"pkg",t:"Entrega empresarial"+(x.modalidade_empresarial?" "+x.modalidade_empresarial:""),
+    d:(x.origem_texto||"")+" → "+(x.destino_texto||"")+" · "+stSituacaoPedidoTexto(x.situacao),
+    v:(x.preco_final_centavos||0)/100,st:stSituacaoPedidoTexto(x.situacao),
+    cls:x.situacao==="concluida"?"green":"amber",solicitacaoId:x.solicitacao_id};});
+  box.innerHTML="<div class='card'><div class='kv'><span>Empresa</span><strong>"+stEsc(emp.razao_social||"")+"</strong></div>"
+      +(emp.nome_fantasia?"<div class='kv'><span>Nome fantasia</span><strong>"+stEsc(emp.nome_fantasia)+"</strong></div>":"")
+      +"<div class='kv'><span>Contrato</span><strong>"+(contrato?"Ativo":(sitSol||"Sem contrato"))+"</strong></div>"
+      +(fid.desconto_percentual_atual!=null
+        ?"<div class='kv'><span>Fidelidade empresarial</span><strong>"+fid.desconto_percentual_atual+"% de desconto"
+          +(fid.pedidos_concluidos!=null?" ("+fid.pedidos_concluidos+" entregas concluídas)":"")+"</strong></div>":"")
+      +"</div>"
+    +limiteHtml
+    +(faturas.length?"<div class='sect'>Faturas abertas</div><div class='card'>"+faturas.map(function(f){
+        return "<div class='kv'><span>"+stEsc(f.situacao||"Fatura")
+          +(f.vencimento?" · vence "+stData(String(f.vencimento).slice(0,10)):"")
+          +"</span><strong>"+stBrl(f.valor_centavos!=null?f.valor_centavos:(f.total_centavos||0))+"</strong></div>";
+      }).join("")+"</div>":"")
+    +"<div class='sect'>Entregas recentes da empresa</div>"
+    +(pedidos.length?orderList(pedidos)
+      :"<div class='card'><p class='hint' style='margin:0'>Nenhuma entrega empresarial ainda.</p></div>");
+}
+function vvInjetarAcessoEmpresa(){
+  if(!window.S)return;
+  if(["p-home","company","p-profile","contract"].indexOf(S.screen)<0)return;
+  if(document.getElementById("vv-emp-access"))return;
+  var pad=document.querySelector(".pad"); if(!pad)return;
+  var nome="";
+  try{ nome=localStorage.getItem("st_empresa_nome")||""; }catch(e){}
+  if(stEstadoAtual&&stEstadoAtual.empresa_nome)nome=stEstadoAtual.empresa_nome;
+  var card=document.createElement("div");
+  card.id="vv-emp-access"; card.className="switchcard";
+  card.innerHTML="<h3>🏢 Minha empresa"+(nome?": "+stEsc(nome):"")+"</h3>"
+    +"<p>Perfil da empresa, contrato, créditos, limite e entregas — tudo num toque.</p>"
+    +"<button type='button' class='btn small' data-go='emp-profile'>Abrir perfil da empresa</button>";
+  pad.insertBefore(card,pad.children[1]||null);
+}
+
+/* ---------- 8) veiculos salvos: troca simples + documentos ---------- */
+async function vvListarVeiculos(box){
+  try{
+    var j=await stRpc("listar_veiculos_v12");
+    var lista=j.veiculos||[];
+    var html="<strong style='font-size:15px'>Meus veículos salvos</strong>"
+      +"<p class='hint'>O veículo <strong>em uso</strong> é o que recebe solicitações e cuja placa o cliente vê. Troque antes de ficar online.</p>";
+    if(!lista.length)html+="<p class='hint'>Nenhum veículo salvo ainda. Cadastre abaixo.</p>";
+    html+=lista.map(function(v,i){
+      return "<div class='vehrow"+(v.ativo?" on":"")+"'>"
+        +"<span style='flex:1'><strong>"+(v.tipo==="moto"?"🏍️ Moto":"🚗 Carro")+" · "+stEsc(v.placa)+"</strong>"
+        +"<small style='display:block;color:var(--muted);font-weight:600'>"
+        +stEsc([v.modelo,v.cor,v.ano].filter(Boolean).join(" · ")||"Sem modelo/cor cadastrados")+"</small></span>"
+        +(v.ativo?"<span class='pill green'>Em uso</span>"
+          :"<button type='button' class='btn small' data-vv-veic-usar='"+i+"'>Usar este</button>")
+        +"<span class='pill "+(v.documentos_em_dia?"green":v.documentos_situacao==="recusado"||v.documentos_situacao==="vencido"?"red":"amber")+"'>"
+        +(v.documentos_em_dia?"Documentos em dia":"Documentos: "+stEsc(v.documentos_situacao||"pendente"))+"</span>"
+        +"</div>";
+    }).join("");
+    html+="<p class='hint'>Só recebe solicitações o veículo salvo com documentos aprovados e em dia (moto ou carro, conforme o pedido). "
+      +"Veículo novo nasce com documentos pendentes de análise do administrador. "
+      +"Documentos ficam só para verificação — o cliente vê apenas seu nome e a placa do veículo usado.</p>"
+      +"<div class='sect'>Adicionar veículo</div>"
+      +"<div class='field'><label for='stn-veic-tipo'>Tipo</label><select id='stn-veic-tipo'>"
+      +"<option value='moto'>Moto</option><option value='carro'>Carro</option></select></div>"
+      +"<div class='field'><label for='stn-veic-placa'>Placa</label>"
+      +"<input id='stn-veic-placa' maxlength='8' placeholder='ABC-1234 ou ABC1D23'></div>"
+      +"<div class='row'><div class='field'><label for='stn-veic-modelo'>Modelo</label><input id='stn-veic-modelo'></div>"
+      +"<div class='field'><label for='stn-veic-cor'>Cor</label><input id='stn-veic-cor'></div>"
+      +"<div class='field'><label for='stn-veic-ano'>Ano</label><input id='stn-veic-ano' inputmode='numeric' maxlength='4'></div></div>"
+      +"<button type='button' class='btn small' data-st-vehicle-save='1'>Salvar e usar este veículo</button>";
+    box.innerHTML=html;
+    box.querySelectorAll("[data-vv-veic-usar]").forEach(function(btn){
+      btn.addEventListener("click",async function(){
+        var v=lista[Number(btn.getAttribute("data-vv-veic-usar"))];
+        try{
+          await stRpc("ativar_veiculo_v12",{p_veiculo_id:v.veiculo_id});
+          if(window.S)S.proCategory=v.tipo;
+          if(window.toast)toast("Agora você trabalha com "+(v.tipo==="moto"?"a moto":"o carro")+" "+v.placa+".");
+          vvListarVeiculos(box);
+        }catch(e){ if(window.toast)toast(stMsgErro(e)); }
+      });
+    });
+  }catch(e){
+    box.innerHTML="<strong style='font-size:15px'>Meus veículos salvos</strong>"
+      +"<p class='hint'>"+stEsc(stMsgErro(e))+"</p>";
+  }
+}
+function stInjetarVeiculoNormal(){
+  if(!window.S||S.screen!=="r-profile")return;
+  var box=document.getElementById("st-vehicle-card");
+  if(box){ if(!box.dataset.vvLoaded){box.dataset.vvLoaded="1";vvListarVeiculos(box);} return; }
+  var pad=document.querySelector(".pad"); if(!pad)return;
+  box=document.createElement("div"); box.id="st-vehicle-card"; box.className="card";
+  box.dataset.vvLoaded="1";
+  box.innerHTML="<p class='hint' style='margin:0'>Carregando veículos…</p>";
+  pad.appendChild(box);
+  vvListarVeiculos(box);
+}
+var vvSalvarVeiculoOriginal=stSalvarVeiculoNormal;
+stSalvarVeiculoNormal=async function(){
+  await vvSalvarVeiculoOriginal();
+  var box=document.getElementById("st-vehicle-card");
+  if(box)vvListarVeiculos(box);
+};
+
+/* ---------- 7) fidelidade no preco (texto do cliente) ---------- */
+setInterval(function(){
+  if(!window.S)return;
+  if((S.screen==="ride"||S.screen==="delivery"||S.screen==="company")
+     &&window.__stPreview&&__stPreview.fidelidade_desconto_centavos>0){
+    var note=document.getElementById("price-note");
+    if(note&&note.textContent.indexOf("economizou")<0){
+      var orig=__stPreview.preco_original_centavos||__stPreview.preco_sem_fidelidade_centavos;
+      note.textContent+=" "+(orig?"Valor original "+stBrl(orig)+" · ":"")
+        +"você economizou "+stBrl(__stPreview.fidelidade_desconto_centavos)
+        +" com a fidelidade — desconto já incluído no preço final. O profissional recebe o valor cheio.";
+    }
+  }
+  if(S.screen==="emp-profile")vvCarregarEmpresa();
+  vvInjetarAcessoEmpresa();
+  if(S.screen==="active"&&stToken&&stSolicitacaoId&&!document.getElementById("st-servico-card"))
+    stRenderServico();
+},900);
+/* heartbeat de presenca: mantem o profissional elegivel ao despacho */
+setInterval(function(){
+  if(!window.S||!S.online||!stToken)return;
+  var c=(typeof stUltimaPos!=="undefined"&&stUltimaPos)?stUltimaPos.coords:null;
+  stRpc("presenca_profissional_v12",{p_lat:c?c.latitude:null,p_lng:c?c.longitude:null,
+    p_precisao_m:c?Math.round(c.accuracy||0):null}).catch(function(){});
+},18000);
+/* servico em andamento atualiza sozinho (status/proximidade/relogio) */
+setInterval(function(){
+  if(window.S&&S.screen==="active"&&stToken&&stSolicitacaoId)stRenderServico();
+},7000);
+/* favoritos do servidor sincronizam com a busca local */
+var vvFavSyncFeito=false;
+function vvSyncFavoritos(){
+  if(vvFavSyncFeito||!stToken)return; vvFavSyncFeito=true;
+  stRpc("listar_favoritos_v12").then(function(j){
+    var f=vvFavs();
+    (j.enderecos||[]).forEach(function(x){
+      var label=x.endereco_texto||x.rotulo;
+      if(label&&!(f.enderecos||[]).some(function(y){return y.label===label;})){
+        f.enderecos=f.enderecos||[]; f.enderecos.push({label:label,lat:x.lat,lng:x.lng});
+      }
+    });
+    (j.profissionais||[]).forEach(function(x){
+      if(x.profissional_nome&&!(f.profissionais||[]).some(function(y){return y.nome===x.profissional_nome;})){
+        f.profissionais=f.profissionais||[];
+        f.profissionais.push({nome:x.profissional_nome,placa:x.profissional_placa||""});
+      }
+    });
+    vvFavsSalvar(f);
+  }).catch(function(){});
+}
+setInterval(vvSyncFavoritos,4000);
+/* favoritos no perfil do passageiro */
+setInterval(function(){
+  if(!window.S||S.screen!=="p-profile")return;
+  if(document.getElementById("vv-fav-card"))return;
+  var pad=document.querySelector(".pad"); if(!pad)return;
+  var f=vvFavs();
+  var ends=f.enderecos||[], pros=f.profissionais||[];
+  var card=document.createElement("div");
+  card.id="vv-fav-card"; card.className="card";
+  card.innerHTML="<strong style='font-size:15px'>★ Favoritos</strong>"
+    +(ends.length?"<div class='sect'>Endereços</div>"+ends.map(function(x){
+        return "<div class='kv'><span>"+stEsc(x.label)+"</span></div>";}).join("")
+      :"<p class='hint'>Nenhum endereço favoritado. Ao escolher um endereço na busca, toque em ★ Favoritar.</p>")
+    +(pros.length?"<div class='sect'>Profissionais</div>"+pros.map(function(x){
+        return "<div class='kv'><span>"+stEsc(x.nome)+(x.placa?" · "+stEsc(x.placa):"")+"</span></div>";}).join("")
+      :"<p class='hint'>Nenhum profissional favoritado. No acompanhamento do pedido, toque em ★ Favoritar profissional.</p>");
+  pad.appendChild(card);
 },900);
 
 window.addEventListener("error",e=>{
