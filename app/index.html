@@ -572,7 +572,9 @@ function orderList(list){
     var resumo=o.origem||o.destino
       ? vvResumoEndereco(o.origem)+" → "+vvResumoEndereco(o.destino)
       : o.d;
-    var inner='<span class="ic">'+ic(o.icon,20)+'</span><div style="min-width:0;text-align:left"><strong>'+esc(o.t)+'</strong><small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:52vw">'+esc(resumo)+'</small></div>'
+    var inner='<span class="ic">'+ic(o.icon,20)+'</span><div style="min-width:0;text-align:left"><strong>'+esc(o.t)+'</strong>'
+      +(o.clienteNome?'<small style="display:block;font-weight:800">Cliente: '+esc(o.clienteNome)+(o.empresaNome?' · '+esc(o.empresaNome):'')+'</small>':'')
+      +'<small style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;max-width:52vw">'+esc(resumo)+'</small></div>'
       + '<div style="margin-left:auto;text-align:right;flex:0 0 auto"><div class="amt">'+brl(o.v)+'</div><span class="pill '+o.cls+'">'+esc(o.st)+'</span></div>';
     return o.solicitacaoId
       ? '<button type="button" class="mov orderrow" data-st-order="'+o.solicitacaoId+'" aria-label="Abrir detalhe do pedido">'+inner+'<span class="chev">'+ic("chev",18)+'</span></button>'
@@ -3024,7 +3026,7 @@ const stErro=e=>{const el=document.getElementById("st-out");el.style.color="#ff6
    somente em leitura ou operacao com chave de idempotencia / idempotente
    no servidor -- nunca duplica pedido nem resgate (mesma chave). */
 const ST_RPC_SEGURO_RETRY=new Set(["meu_estado","estado_dinamica","prever_preco",
- "prever_preco_v7","prever_preco_v10","meu_estado_v10","minhas_solicitacoes","minha_carteira_passageiro_resumo","minha_indicacao","registrar_indicacao","listar_ofertas_profissional","acompanhamento_solicitacao",
+ "prever_preco_v7","prever_preco_v10","meu_estado_v10","minhas_solicitacoes","minhas_solicitacoes_v17","listar_ofertas_profissional_v17","minha_foto_perfil","minha_carteira_passageiro_resumo","minha_indicacao","registrar_indicacao","listar_ofertas_profissional","acompanhamento_solicitacao",
  "listar_meus_veiculos","minha_carteira_resumo","listar_meus_resgates",
  "admin_listar_resgates","admin_listar_solicitacoes_contrato",
  "meu_contrato_solicitacao","definir_online_profissional",
@@ -3374,7 +3376,7 @@ async function stDespachar(){
 }
 async function stOfertas(){
  try{
-  const j=await stRpc("listar_ofertas_profissional");
+  const j=await stRpc("listar_ofertas_profissional_v17");
   const box=document.getElementById("st-ofertas");box.innerHTML="";
   if(!j.ofertas.length){stOut("Nenhuma oferta pendente.");return;}
   j.ofertas.forEach(o=>{
@@ -3684,7 +3686,7 @@ async function stInjetarOfertas(){
   let box=document.getElementById("st-ofertas-card");
   if(!box){ box=document.createElement("div"); box.id="st-ofertas-card"; pad.appendChild(box); }
   try{
-    const j=await stRpc("listar_ofertas_profissional");
+    const j=await stRpc("listar_ofertas_profissional_v17");
     if(!j.ofertas.length){ box.innerHTML=""; return; }
     const modLabel={economica:"Econômica",normal:"Normal",urgente:"Urgente"};
     box.innerHTML=j.ofertas.map(o=>{
@@ -4067,7 +4069,7 @@ function stSituacaoPedidoTexto(s){
 }
 async function stCarregarPedidos(){
  try{
-  const j=await stRpc("minhas_solicitacoes");
+  const j=await stRpc("minhas_solicitacoes_v17");
   const lista=(j.solicitacoes||[]).map(x=>({
    icon:x.tipo==="corrida"?(x.veiculo==="moto"?"bike":"car"):"pkg",
    t:(x.tipo==="corrida"?"Corrida de "+x.veiculo:x.tipo==="entrega_empresarial"?"Entrega empresarial":"Entrega")
@@ -4422,7 +4424,7 @@ function stRetomarOnlineV11(){ if(!stToken)return;
  stPollOfertasV11(); }
 async function stPollOfertasV11(){ if(!stToken||!(window.S&&S.online))return;
  if(S.screen==="r-home"){stInjetarOfertas();return;}
- try{const j=await stRpc("listar_ofertas_profissional");
+ try{const j=await stRpc("listar_ofertas_profissional_v17");
   (j.ofertas||[]).forEach(o=>{ if(!stOfertasVistas.has(o.oferta_id)){
     stOfertasVistas.add(o.oferta_id);
     if(navigator.vibrate)navigator.vibrate([160,70,160]);
@@ -4507,7 +4509,7 @@ async function stInjetarOfertas(){
   let box=document.getElementById("st-ofertas-card");
   if(!box){box=document.createElement("div");box.id="st-ofertas-card";pad.appendChild(box);}
   try{
-    const j=await stRpc("listar_ofertas_profissional");
+    const j=await stRpc("listar_ofertas_profissional_v17");
     if(!j.ofertas.length){box.innerHTML="";return;}
     const modLabel={economica:"Econômica",normal:"Normal",urgente:"Urgente"};
     box.innerHTML=j.ofertas.map(o=>{
@@ -5370,7 +5372,7 @@ async function stInjetarOfertas(){
   let box=document.getElementById("st-ofertas-card");
   if(!box){box=document.createElement("div");box.id="st-ofertas-card";pad.appendChild(box);}
   try{
-    const j=await stRpc("listar_ofertas_profissional");
+    const j=await stRpc("listar_ofertas_profissional_v17");
     const ofertas=(j.ofertas||[]).slice().sort(function(a,b){
       return String(a.expira_em||"").localeCompare(String(b.expira_em||""));
     });
@@ -5401,6 +5403,7 @@ async function stInjetarOfertas(){
       +(o.ida_volta?"<span class='pill amber'>Ida e volta</span>":"")
       +(o.expira_em?"<span class='pill grey' style='margin-left:auto'>responda em <span data-expira-em='"+stEsc(o.expira_em)+"'>"+stTempoRestante(o.expira_em)+"</span></span>":"")
       +"</div>"
+      +(o.cliente_nome?"<p><strong>Cliente:</strong> "+stEsc(o.cliente_nome)+(o.empresa_nome?" · "+stEsc(o.empresa_nome):"")+"</p>":"")
       +"<p><strong>Retirada:</strong> "+stEsc(o.origem_texto)+"<br><strong>Destino:</strong> "+stEsc(o.destino_texto)+"</p>"
       +(o.paradas&&o.paradas.length>1?"<p>Entregas:<br>"+stParadasTexto(o.paradas)+"</p>":"")
       +"<p>Distância do trajeto: "+(o.distancia_rota_m/1000).toFixed(1).replace(".",",")+" km"
@@ -5633,7 +5636,7 @@ document.addEventListener("click",function(e){
 /* pedidos com campos reais extras (datas/modalidade) */
 async function stCarregarPedidos(){
  try{
-  const j=await stRpc("minhas_solicitacoes");
+  const j=await stRpc("minhas_solicitacoes_v17");
   const lista=(j.solicitacoes||[]).map(function(x){return {
    icon:x.tipo==="corrida"?(x.veiculo==="moto"?"bike":"car"):"pkg",
    t:(x.tipo==="corrida"?"Corrida de "+x.veiculo:x.tipo==="entrega_empresarial"?"Entrega empresarial":"Entrega")
@@ -5642,6 +5645,7 @@ async function stCarregarPedidos(){
    v:x.preco_final_centavos/100, st:stSituacaoPedidoTexto(x.situacao),
    cls:x.situacao==="concluida"?"green":(x.situacao.indexOf("cancelada")===0?"red":"amber"),
    souProfissional:!!x.sou_profissional, solicitacaoId:x.solicitacao_id,
+   clienteNome:x.cliente_nome||null, empresaNome:x.empresa_nome||null,
    situacao:x.situacao, criadaEm:x.criada_em, concluidaEm:x.concluida_em,
    formaPagamento:x.forma_pagamento, tipo:x.tipo};});
   if(window.S){
@@ -6368,6 +6372,415 @@ setInterval(function(){
  });
  if(typeof vvTickRelogios==="function")vvTickRelogios();
 },700);
+</script>
+<script>
+/* ===== v17: lista pos-v16 aprovada por Carlos =====
+   1 finalizar fecha os dois lados; 2/3 contrato no painel admin;
+   4 nome/foto do cliente; 5 espera para ao sair p/ destino;
+   6 foto de perfil no cadastro/perfil. Sem mexer no que ja funciona. */
+(function(){
+ var st=document.createElement("style");
+ st.textContent=
+  ".vv-foto-row{display:flex;gap:12px;align-items:center;margin:12px 0}"
+  +".vv-foto-img{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:0 0 56px;border:2px solid var(--line)}"
+  +".vv-cliente-head{display:flex;gap:12px;align-items:center;margin:10px 0;padding:10px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}"
+  +".vv-cliente-head strong{font-size:16px}.vv-cliente-head small{display:block;color:var(--muted);font-weight:700}"
+  +"#servidor-teste .vv-contrato-card{background:#fff;border:1px solid #d7e6e8;border-radius:16px;padding:14px;margin:10px 0;text-align:left}"
+  +"#servidor-teste .vv-contrato-card h3{margin:0 0 4px;font-size:16px;color:#0b5563}"
+  +"#servidor-teste .vv-contrato-card .kv{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #e3eef0;padding:8px 0}"
+  +"#servidor-teste .vv-contrato-card .kv span{color:#5b737a}"
+  +"#servidor-teste .vv-contrato-card .kv strong{text-align:right;color:#12303a}"
+  +"#servidor-teste button.vv-aceitar-contrato{background:#159947!important;width:100%;margin-top:10px;padding:13px!important}"
+  +"#servidor-teste button.vv-recusar-contrato{background:#fff!important;color:#c0392b!important;border:2px solid #c0392b!important;width:100%;margin-top:8px;padding:12px!important}";
+ document.head.appendChild(st);
+})();
+
+function vvFotoValida(f){return typeof f==="string"&&f.indexOf("data:image/jpeg;base64,")===0;}
+function vvAvatarHtml(nome,foto){
+ if(vvFotoValida(foto))return "<img class='vv-foto-img' alt='Foto de perfil' src='"+foto+"'>";
+ return "<div class='avatar'>"+stEsc(String(nome||"?").charAt(0))+"</div>";
+}
+function vvFmtSeg(seg){
+ seg=Math.max(0,Math.floor(seg||0));
+ var h=Math.floor(seg/3600),m=Math.floor((seg%3600)/60),s=seg%60;
+ return (h>0?h+":"+String(m).padStart(2,"0"):String(m).padStart(2,"0"))
+   +":"+String(s).padStart(2,"0");
+}
+/* 5) relogio: so conta aguardando no local (chegou_retirada).
+   Ao retomar p/ destino, concluir ou cancelar: congela no tempo medido. */
+vvRelogioEsperaHtml=function(a){
+ if(!a)return "";
+ var inicio=a.espera_inicio||a.espera_inicio_em
+   ||(a.espera_relogio&&a.espera_relogio.inicio_em);
+ if(!inicio){
+  if(a.situacao==="a_caminho_retirada")
+   return "<div class='waitclock'><div class='r'>Tempo de espera</div><div class='t'>00:00</div>"
+    +"<div class='r'>"+stEsc(vvEsperaRegraTexto(a))+". O relógio começa ao tocar CHEGUEI.</div></div>";
+  return "";
+ }
+ var gratis=a.espera_minutos_gratis!=null?a.espera_minutos_gratis
+   :(a.espera_relogio&&a.espera_relogio.minutos_gratis!=null
+     ?a.espera_relogio.minutos_gratis:vvEsperaMinGratis(a));
+ if(a.situacao==="chegou_retirada"&&!a.espera_fim_em&&!a.espera_encerrada){
+  return "<div class='waitclock' data-wait-clock='1' data-inicio='"+stEsc(inicio)
+   +"' data-gratis='"+gratis+"'>"
+   +"<div class='r'>Tempo de espera</div><div class='t' data-wait-t>00:00</div>"
+   +"<div class='r' data-wait-r>"+stEsc(vvEsperaRegraTexto(a))+"</div></div>";
+ }
+ var seg=a.espera_segundos_medidos;
+ if(seg==null){
+  var fim=a.espera_fim_em||a.coletou_embarcou_em||a.concluida_em||a.cancelada_em;
+  if(fim)seg=Math.max(0,Math.floor((new Date(fim)-new Date(inicio))/1000));
+ }
+ if(seg==null)return "";
+ var exc=Math.max(0,seg-gratis*60);
+ return "<div class='waitclock"+(exc>0?" over":"")+"'>"
+  +"<div class='r'>Tempo de espera encerrado</div>"
+  +"<div class='t'>"+vvFmtSeg(seg)+"</div>"
+  +"<div class='r'>"+(exc>0
+     ?"Excedente de "+vvFmtSeg(exc)+" — será cobrada uma taxa pelo tempo excedente."
+     :"Dentro do tempo grátis ("+gratis+" min).")
+  +" O relógio parou ao sair para o destino.</div></div>";
+};
+vvTickRelogios=function(){
+ document.querySelectorAll("[data-wait-clock]").forEach(function(el){
+  var ini=new Date(el.getAttribute("data-inicio")).getTime();
+  if(isNaN(ini))return;
+  var seg=Math.max(0,Math.floor((Date.now()-ini)/1000));
+  var gratis=Number(el.getAttribute("data-gratis")||2)*60;
+  var t=el.querySelector("[data-wait-t]"); if(t)t.textContent=vvFmtSeg(seg);
+  var r=el.querySelector("[data-wait-r]");
+  el.classList.toggle("over",seg>gratis);
+  if(r){
+   if(seg<=gratis)r.textContent="Dentro do tempo grátis — faltam "
+     +vvFmtSeg(gratis-seg)+". Depois, será cobrada uma taxa.";
+   else r.textContent="Tempo grátis acabou. Excedente até agora: "
+     +vvFmtSeg(seg-gratis)+" · será cobrada uma taxa pelo tempo excedente.";
+  }
+ });
+ document.querySelectorAll("[data-expira-em]").forEach(function(el){
+  el.textContent=stTempoRestante(el.getAttribute("data-expira-em"));
+ });
+};
+
+/* 4) cliente (nome+foto) no servico do profissional; foto do
+   profissional no acompanhamento do cliente. */
+var vvDetalheAtual=null;
+async function vvBuscarDetalhe(){
+ if(!stToken||!stSolicitacaoId)return null;
+ try{ vvDetalheAtual=await stRpc("detalhe_pedido_v12",
+   {p_solicitacao_id:stSolicitacaoId}); return vvDetalheAtual; }
+ catch(e){ return null; }
+}
+function vvInjetarClienteNoServico(){
+ var box=document.getElementById("st-servico-card");
+ var a=vvDetalheAtual||stAcompAtual;
+ if(!box||!a||!a.cliente_nome||box.querySelector(".vv-cliente-head"))return;
+ var div=document.createElement("div");
+ div.className="vv-cliente-head";
+ div.innerHTML=vvAvatarHtml(a.cliente_nome,a.cliente_foto_data_url)
+  +"<div><small>Cliente</small><strong>"+stEsc(a.cliente_nome)+"</strong>"
+  +(a.empresa_nome?"<small>"+stEsc(a.empresa_nome)+"</small>":"")+"</div>";
+ var card=box.querySelector(".card")||box;
+ card.insertBefore(div,card.children[1]||null);
+}
+var vvRenderServicoV16=stRenderServico;
+stRenderServico=async function(){
+ await vvBuscarDetalhe();
+ await vvRenderServicoV16();
+ if(vvDetalheAtual)stAcompAtual=Object.assign({},stAcompAtual||{},vvDetalheAtual);
+ vvInjetarClienteNoServico();
+};
+var vvTrackV16=stInjetarAcompanhamento;
+stInjetarAcompanhamento=async function(){
+ await vvTrackV16();
+ var box=document.getElementById("st-track-card");
+ var a=stAcompAtual;
+ if(box&&a&&a.profissional_nome&&vvFotoValida(a.profissional_foto_data_url)
+    &&!box.querySelector(".vv-cliente-head")){
+  var div=document.createElement("div");
+  div.className="vv-cliente-head";
+  div.innerHTML=vvAvatarHtml(a.profissional_nome,a.profissional_foto_data_url)
+   +"<div><small>Profissional</small><strong>"+stEsc(a.profissional_nome)
+   +"</strong>"+(a.profissional_placa?"<small>"+stEsc(a.profissional_placa)
+   +"</small>":"")+"</div>";
+  box.insertBefore(div,box.children[1]||null);
+ }
+ if(a&&["concluida","cancelada_solicitante","cancelada_profissional",
+      "expirada_sem_aceite"].indexOf(a.situacao)>=0){
+  if(stTrackTimer){clearInterval(stTrackTimer);stTrackTimer=null;}
+  stCarregarPedidos();
+ }
+};
+
+/* 1) finalizar/avancar/cancelar atualiza recentes+historico na hora;
+   telas de lista/acompanhamento recarregam sozinhas a cada 5 s. */
+var vvAvancarV16=stAvancarServico;
+stAvancarServico=async function(){
+ await vvAvancarV16();
+ await stCarregarPedidos();
+ if(window.S&&(S.screen==="r-home"||S.screen==="r-orders"))go(S.screen);
+};
+var vvAssinaturaPedidos="";
+var vvAtualizando=false;
+setInterval(async function(){
+ if(!window.S||!stToken||vvAtualizando)return;
+ var telas=["p-home","r-home","p-orders","r-orders","confirm",
+   "order-detail","active"];
+ if(telas.indexOf(S.screen)<0)return;
+ vvAtualizando=true;
+ try{
+  await stCarregarPedidos();
+  var assinatura=JSON.stringify([S.ordersP,S.ordersPro]);
+  if(assinatura!==vvAssinaturaPedidos){
+   var primeira=vvAssinaturaPedidos==="";
+   vvAssinaturaPedidos=assinatura;
+   if(!primeira&&["p-home","r-home","p-orders","r-orders"].indexOf(S.screen)>=0)
+    go(S.screen);
+  }
+  if(S.screen==="active"||(S.screen==="order-detail"&&S.env==="profissional"))
+   await stRenderServico();
+  else if(S.screen==="confirm"||S.screen==="order-detail")
+   await stInjetarAcompanhamento();
+ }catch(e){}finally{vvAtualizando=false;}
+},5000);
+
+/* 6) foto de perfil: pedir no cadastro e permitir trocar no perfil.
+   Reduz no aparelho (256px JPEG) e guarda no servidor de teste. */
+var vvFotoPendente=null;
+function vvLerFotoArquivo(file,cb){
+ if(!file)return;
+ if(file.type&&file.type.indexOf("image/")!==0){
+  if(window.toast)toast("Escolha uma imagem para a foto de perfil.");return;}
+ if(file.size>8*1024*1024){
+  if(window.toast)toast("Foto muito grande. Escolha uma imagem menor.");return;}
+ var reader=new FileReader();
+ reader.onload=function(){
+  var img=new Image();
+  img.onload=function(){
+   try{
+    var lado=Math.min(img.width,img.height);
+    var canvas=document.createElement("canvas");
+    canvas.width=256;canvas.height=256;
+    var ctx=canvas.getContext("2d");
+    ctx.drawImage(img,(img.width-lado)/2,(img.height-lado)/2,lado,lado,0,0,256,256);
+    cb(canvas.toDataURL("image/jpeg",0.82));
+   }catch(e){if(window.toast)toast("Não consegui ler essa foto. Tente outra imagem.");}
+  };
+  img.onerror=function(){if(window.toast)toast("Não consegui ler essa foto. Tente outra imagem.");};
+  img.src=reader.result;
+ };
+ reader.readAsDataURL(file);
+}
+async function vvSalvarFotoSePendente(){
+ if(!vvFotoPendente||!stToken)return;
+ try{
+  await stRpc("salvar_minha_foto_perfil",{p_foto_data_url:vvFotoPendente});
+  if(window.S)S.user.foto=vvFotoPendente;
+  vvFotoPendente=null;
+ }catch(e){if(window.toast)toast(stMsgErro(e));}
+}
+var vvCriarPassV16=stCriarContaPassageiro;
+stCriarContaPassageiro=async function(){
+ await vvCriarPassV16(); await vvSalvarFotoSePendente();
+};
+var vvCriarProV16=stCriarContaProfissional;
+stCriarContaProfissional=async function(){
+ await vvCriarProV16(); await vvSalvarFotoSePendente();
+};
+var vvSyncV16=stSincronizarConta;
+stSincronizarConta=async function(irParaInicio){
+ var j=await vvSyncV16(irParaInicio);
+ try{
+  var f=await stRpc("minha_foto_perfil");
+  if(window.S&&f)S.user.foto=f.foto_perfil_data_url||null;
+ }catch(e){}
+ return j;
+};
+function vvFotoCampoHtml(id){
+ var foto=vvFotoPendente||(window.S&&S.user?S.user.foto:null);
+ return "<div class='field' id='"+id+"-box'><label>Foto de perfil</label>"
+  +"<div class='vv-foto-row'>"
+  +(vvFotoValida(foto)
+     ?"<img class='vv-foto-img' alt='Sua foto de perfil' src='"+foto+"'>"
+     :"<div class='avatar'>"+stEsc(window.S&&S.user&&S.user.name?S.user.name.charAt(0):"?")+"</div>")
+  +"<div><label class='btn ghost small' for='"+id+"' style='display:inline-block;cursor:pointer'>"
+  +(vvFotoValida(foto)?"Trocar foto":"Adicionar foto")+"</label>"
+  +"<p class='hint' style='margin:6px 0 0'>Ajuda o cliente e o profissional a se reconhecerem. "
+  +"Você pode adicionar agora ou depois no perfil.</p></div></div>"
+  +"<input id='"+id+"' type='file' accept='image/*' style='display:none'></div>";
+}
+function vvLigarFotoCampo(id,salvarDireto){
+ var input=document.getElementById(id);
+ if(!input||input.dataset.vvLigado)return;
+ input.dataset.vvLigado="1";
+ input.addEventListener("change",function(){
+  vvLerFotoArquivo(input.files&&input.files[0],async function(dataUrl){
+   vvFotoPendente=dataUrl;
+   if(window.S)S.user.foto=dataUrl;
+   if(salvarDireto&&stToken){
+    await vvSalvarFotoSePendente();
+    if(window.toast)toast("Foto de perfil salva.");
+   }else if(window.toast)toast("Foto escolhida. Ela entra junto com seu cadastro.");
+   if(window.go)go(S.screen);
+  });
+ });
+}
+setInterval(function(){
+ if(!window.S)return;
+ if(S.screen==="signup-passenger"&&!document.getElementById("vv-foto-sp-box")){
+  var btn=document.querySelector("[data-act='create-passenger'],[data-act='add-passenger-continue']");
+  if(btn){var d=document.createElement("div");d.innerHTML=vvFotoCampoHtml("vv-foto-sp");
+   btn.parentNode.insertBefore(d.firstChild,btn);vvLigarFotoCampo("vv-foto-sp",false);}
+ }
+ if(S.screen==="signup-pro"&&!document.getElementById("vv-foto-sr-box")){
+  var btn2=document.querySelector("[data-act='create-pro']");
+  if(btn2){var d2=document.createElement("div");d2.innerHTML=vvFotoCampoHtml("vv-foto-sr");
+   btn2.parentNode.insertBefore(d2.firstChild,btn2);vvLigarFotoCampo("vv-foto-sr",false);}
+ }
+ if((S.screen==="p-profile"||S.screen==="r-profile")){
+  var head=document.querySelector(".profilehead .avatar");
+  if(head&&vvFotoValida(S.user.foto)){
+   var img=document.createElement("img");
+   img.className="vv-foto-img";img.alt="Sua foto de perfil";img.src=S.user.foto;
+   head.replaceWith(img);
+  }
+  if(!document.getElementById("vv-foto-perfil-box")){
+   var menu=document.querySelector(".menu");
+   if(menu){var d3=document.createElement("div");
+    d3.innerHTML=vvFotoCampoHtml("vv-foto-perfil");
+    menu.parentNode.insertBefore(d3.firstChild,menu);
+    vvLigarFotoCampo("vv-foto-perfil",true);}
+  }
+ }
+},700);
+
+/* 2/3) painel admin: solicitacao aparece; aceitar/recusar + limite,
+   igual a foto aprovada por Carlos. */
+function vvParseBrl(txt){
+ var v=parseFloat(String(txt||"").replace(/\./g,"").replace(",","."));
+ return isNaN(v)||v<0?null:Math.round(v*100);
+}
+vvAdminResumo=async function(){
+ var box=document.getElementById("vv-admin-resumo");
+ try{
+  var j=await stRpc("admin_resumo_v17");
+  var stat=function(v,t){return "<div class='vv-admin-stat'><strong>"+v+"</strong>"+t+"</div>";};
+  box.innerHTML="<div class='vv-admin-stats'>"
+   +stat(j.pedidos_hoje,"pedidos hoje")
+   +stat(j.profissionais_online,"profissionais online")
+   +stat(j.pedidos_aguardando,"aguardando profissional")
+   +stat(j.profissionais_em_analise,"cadastros em análise")
+   +stat(j.contratos_pendentes||0,"contratos aguardando sua análise")
+   +stat(j.veiculos_documentos_pendentes,"veículos com documentos pendentes")
+   +stat(j.empresas+" · "+j.contratos_ativos,"empresas · contratos ativos")
+   +stat(j.faturas_abertas+" ("+stBrl(j.faturas_abertas_centavos)+")","faturas abertas")
+   +stat(j.chuva_manual?"LIGADA":"desligada","chuva manual")
+   +"</div>";
+ }catch(e){box.innerHTML="<p>"+stEsc(stMsgErro(e))+"</p>";}
+};
+vvAdminEmpresas=async function(){
+ var box=document.getElementById("vv-admin-lista");
+ box.innerHTML="<div class='vv-admin-card'><h3>Empresas e contratos</h3><p>Carregando…</p></div>";
+ try{
+  var j=await stRpc("admin_listar_empresas_v17");
+  var solic=j.solicitacoes_contrato||[];
+  var pendentes=solic.filter(function(x){
+   return x.situacao==="solicitado"||x.situacao==="em_analise";});
+  var decididas=solic.filter(function(x){
+   return x.situacao!=="solicitado"&&x.situacao!=="em_analise";});
+  var sitTxt={solicitado:"Aguardando sua análise",em_analise:"Aguardando sua análise",
+   aprovado:"Contrato aceito",recusado:"Solicitação recusada"};
+  var cardSolic=function(x){
+   var c=x.contratante||{};
+   var endereco=[c.rua,c.numero,c.bairro,c.cidade,c.uf].filter(Boolean).join(", ")
+     +(c.cep?" · CEP "+c.cep:"");
+   var pendente=x.situacao==="solicitado"||x.situacao==="em_analise";
+   return "<div class='vv-contrato-card'><h3>Solicitação de contrato</h3>"
+    +"<div class='kv'><span>Empresa</span><strong>"+stEsc(c.nome||x.empresa_razao_social||"")+"</strong></div>"
+    +"<div class='kv'><span>CPF / CNPJ</span><strong>"+stEsc(c.cpf_cnpj||"")+"</strong></div>"
+    +"<div class='kv'><span>Endereço / sede</span><strong>"+stEsc(endereco)+"</strong></div>"
+    +"<div class='kv'><span>Representante</span><strong>"+stEsc(c.representante||"—")+"</strong></div>"
+    +"<div class='kv'><span>Situação</span><strong>"+stEsc(sitTxt[x.situacao]||x.situacao)+"</strong></div>"
+    +(pendente
+      ?"<label style='display:block;margin-top:10px;font-weight:800'>Limite de crédito da empresa<br>"
+       +"<input id='vv-limite-"+x.solicitacao_contrato_id+"' inputmode='decimal' "
+       +"placeholder='R$ Ex.: 1.000,00' style='width:100%;margin-top:6px'></label>"
+       +"<button type='button' class='vv-aceitar-contrato' data-vv-contrato-aceitar='"
+       +x.solicitacao_contrato_id+"'>✓ Aceitar contrato e liberar crédito</button>"
+       +"<button type='button' class='vv-recusar-contrato' data-vv-contrato-recusar='"
+       +x.solicitacao_contrato_id+"'>Recusar solicitação</button>"
+      :"")
+    +"</div>";
+  };
+  var lista=j.empresas||[];
+  box.innerHTML="<div class='vv-admin-card'><h3>Empresas e contratos</h3>"
+   +(pendentes.length
+     ?"<p><strong>"+pendentes.length+" solicitação(ões) aguardando sua análise.</strong></p>"
+      +pendentes.map(cardSolic).join("")
+     :"<p>Nenhuma solicitação de contrato aguardando análise.</p>")
+   +(decididas.length?"<h3 style='margin-top:14px'>Solicitações já decididas</h3>"
+      +decididas.slice(0,5).map(cardSolic).join(""):"")
+   +(lista.length?"<h3 style='margin-top:14px'>Empresas cadastradas</h3>"
+     +lista.map(function(x){
+       return "<div class='vv-admin-row'><span><strong>"+stEsc(x.razao_social)+"</strong>"
+        +"<br><small>Contrato: "+stEsc(x.contrato_situacao||"sem contrato")
+        +(x.limite_centavos!=null?" · limite "+stBrl(x.limite_centavos):"")
+        +" · faturas abertas: "+x.faturas_abertas+" ("+stBrl(x.faturas_abertas_centavos)+")"
+        +"</small></span></div>"
+        +(x.contrato_situacao==="ativo"
+          ?"<div style='display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px'>"
+           +"<input id='vv-novo-limite-"+x.empresa_id+"' inputmode='decimal' "
+           +"placeholder='Novo limite R$' style='flex:1;min-width:140px'>"
+           +"<button type='button' data-vv-limite-empresa='"+x.empresa_id
+           +"'>Liberar novo limite</button></div>"
+          :"");
+      }).join("")
+     :"<p>Nenhuma empresa cadastrada ainda.</p>")
+   +"<p style='font-size:12px'>Só você, Carlos, vê esta tela. Fechamento e vencimento da fatura "
+   +"são definidos com a empresa — nada é cobrado automaticamente.</p></div>";
+ }catch(e){box.innerHTML="<div class='vv-admin-card'><p>"+stEsc(stMsgErro(e))+"</p></div>";}
+};
+document.addEventListener("click",async function(e){
+ var acc=e.target.closest&&e.target.closest("[data-vv-contrato-aceitar]");
+ var rec=e.target.closest&&e.target.closest("[data-vv-contrato-recusar]");
+ var lim=e.target.closest&&e.target.closest("[data-vv-limite-empresa]");
+ if(!acc&&!rec&&!lim)return;
+ e.preventDefault();e.stopPropagation();
+ try{
+  if(acc){
+   var id=acc.getAttribute("data-vv-contrato-aceitar");
+   var input=document.getElementById("vv-limite-"+id);
+   var centavos=vvParseBrl(input?input.value:"");
+   if(centavos==null){
+    if(window.toast)toast("Informe o limite de crédito da empresa (R$) para aceitar o contrato.");
+    if(input)input.focus();return;}
+   var j=await stRpc("admin_decidir_contrato_v17",
+     {p_solicitacao_contrato_id:id,p_aceitar:true,
+      p_limite_centavos:centavos,p_observacao:null});
+   if(window.toast)toast("Contrato aceito e crédito liberado: "
+     +stBrl(j.limite_credito_centavos)+".");
+  }else if(rec){
+   var id2=rec.getAttribute("data-vv-contrato-recusar");
+   await stRpc("admin_decidir_contrato_v17",
+     {p_solicitacao_contrato_id:id2,p_aceitar:false,
+      p_limite_centavos:null,p_observacao:null});
+   if(window.toast)toast("Solicitação de contrato recusada.");
+  }else{
+   var emp=lim.getAttribute("data-vv-limite-empresa");
+   var input2=document.getElementById("vv-novo-limite-"+emp);
+   var cent2=vvParseBrl(input2?input2.value:"");
+   if(cent2==null){
+    if(window.toast)toast("Informe o novo limite de crédito (R$).");
+    if(input2)input2.focus();return;}
+   var j2=await stRpc("admin_definir_limite_contrato_v17",
+     {p_empresa_id:emp,p_limite_centavos:cent2});
+   if(window.toast)toast("Novo limite liberado: "
+     +stBrl(j2.limite_credito_centavos)+".");
+  }
+  vvAdminEmpresas();vvAdminResumo();
+ }catch(err){if(window.toast)toast(stMsgErro(err));}
+},true);
 </script>
 </body>
 </html>
