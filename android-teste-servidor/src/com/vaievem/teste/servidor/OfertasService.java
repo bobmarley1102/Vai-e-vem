@@ -65,7 +65,7 @@ public class OfertasService extends Service {
 
     private static final String PREFS = "vai_e_vem_ofertas";
     private static final String CANAL_ONLINE = "online";
-    private static final String CANAL_OFERTAS = "ofertas";
+    private static final String CANAL_OFERTAS = "ofertas_v13";
     private static final int NOTIF_ONLINE = 1101;
     private static final int NOTIF_OFERTA = 1102;
     private static final long INTERVALO_BUSCA_MS = 15000L;
@@ -182,7 +182,7 @@ public class OfertasService extends Service {
         NotificationChannel ofertas = new NotificationChannel(
                 CANAL_OFERTAS, "Novas solicitações", NotificationManager.IMPORTANCE_HIGH);
         ofertas.setDescription("Aviso sonoro quando chega corrida ou entrega compatível.");
-        Uri som = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        Uri som = Uri.parse("android.resource://" + getPackageName() + "/" + R.raw.vai_e_vem_toque);
         ofertas.setSound(som, Notification.AUDIO_ATTRIBUTES_DEFAULT);
         ofertas.enableVibration(true);
         ofertas.setVibrationPattern(new long[]{0, 220, 90, 220});
@@ -230,7 +230,7 @@ public class OfertasService extends Service {
         Notification.Builder b = Build.VERSION.SDK_INT >= 26
                 ? new Notification.Builder(ctx, CANAL_OFERTAS)
                 : new Notification.Builder(ctx);
-        Uri som = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        Uri som = Uri.parse("android.resource://" + ctx.getPackageName() + "/" + R.raw.vai_e_vem_toque);
         Notification n = b.setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle(titulo)
                 .setContentText(texto)
