@@ -537,8 +537,9 @@ function mark(key){ if(!S.seen[key]){ S.seen[key]=true; renderChecklist(); } }
 
 /* ---------- shared pieces ---------- */
 function brand(envLabel, pro){
-  return '<div class="brand"><div class="mark">VEV</div><div><div class="name">VAI E VEM</div><div class="sub">Corridas e entregas</div></div>'
-    + (envLabel ? '<span class="envtag'+(pro?" pro":"")+'">'+envLabel+'</span>' : '') + '</div>';
+  return '<div class="brand" style="position:relative"><div class="mark">VEV</div><div><div class="name">VAI E VEM</div><div class="sub">Corridas e entregas</div></div>'
+    + (envLabel ? '<span class="envtag'+(pro?" pro":"")+'">'+envLabel+'</span>' : '')
+    + '<span aria-label="Grupo Empresarial CJ" title="Grupo Empresarial CJ" style="margin-left:auto;align-self:flex-start;font-size:11px;font-weight:800;letter-spacing:.14em;color:var(--muted);opacity:.75">CJ</span></div>';
 }
 function topbar(title, backTo){
   return '<div class="topbar"><button type="button" class="back" data-go="'+backTo+'" aria-label="Voltar">'+ic("back",20)+'</button><h2>'+title+'</h2></div>';
@@ -1230,7 +1231,7 @@ SCR["p-home"] = function(){
   + '<div class="row" style="margin-top:10px"><button type="button" class="btn ghost small" id="vv-emp-home-link" data-go="company">'+ic("building",16)+' Sou empresa</button>'
   + '<button type="button" class="btn ghost small" data-go="contract">'+ic("file",16)+' Contrato Empresarial</button></div>'
   + (S.proStatus==="approved" && S.linked
-      ? '<div class="switchcard"><h3>Você também é profissional</h3><p>Perfis vinculados e cadastro aprovado. Alterne de ambiente sem sair da conta — ganhos e histórico ficam separados.</p><button type="button" class="btn small" data-act="switch-pro">'+ic("swap",18)+' Alternar para profissional</button></div>'
+      ? '<div class="menu" style="margin-top:10px"><button type="button" data-act="switch-pro"><span class="ic">'+ic("swap",20)+'</span><span class="grow">Alternar para profissional<small>Você também é profissional</small></span><span class="chev">'+ic("chev",18)+'</span></button></div>'
       : S.proStatus==="approved" && S.hasPro && !S.linked
       ? '<div class="switchcard"><h3>Você também tem um perfil profissional</h3><p>Ele ainda não está vinculado a este perfil. A vinculação exige confirmação segura de identidade — não basta nome, e-mail ou telefone iguais.</p><button type="button" class="btn small" data-act="link-start" data-v="link-existing">'+ic("shield",18)+' Vincular perfis com confirmação segura</button></div>'
       : S.proStatus==="pending"
@@ -1289,7 +1290,8 @@ SCR.confirm = function(){
   + '<h2 class="title" style="margin-top:0">Pedido registrado</h2>'
   + '<p class="sub">Pedido registrado no servidor de teste. Acompanhe o status abaixo; o preço final é o confirmado pelo servidor.</p>'
   + (S.confirmNote ? '<div class="alert blue" style="text-align:left">'+ic("building",20)+'<span>'+S.confirmNote+'</span></div>' : '')
-  + '<button type="button" class="btn" data-go="p-orders">Ver meus pedidos</button>'
+  + '<div id="st-track-card" class="card" style="text-align:left"><p class="hint" style="margin:0">Carregando andamento do pedido…</p></div>'
+  + '<button type="button" class="btn" data-go="p-orders">Continuar — ver meus pedidos</button>'
   + '<div style="height:10px"></div><button type="button" class="btn ghost" data-go="p-home">Voltar ao início</button>'
   + '</div>';
 };
@@ -3710,6 +3712,7 @@ async function stInjetarOfertas(){
 /* ===== v7: servico em andamento -- navegacao + reordenar entregas ===== */
 function stDestinoNavegacao(a){
   if(!a) return null;
+  if(["cancelada_solicitante","cancelada_profissional","concluida","expirada_sem_aceite"].indexOf(a.situacao)>=0)return null;
   if(!stChegou){
     if(a.passageiro_lat!=null) return {lat:a.passageiro_lat,lng:a.passageiro_lng,rotulo:"retirada (ponto do cliente)"};
     if(a.origem_lat!=null) return {lat:a.origem_lat,lng:a.origem_lng,rotulo:"retirada"};
@@ -4143,7 +4146,7 @@ async function stCriarContaPassageiro(){
    const jaExistia=j.user&&Array.isArray(j.user.identities)&&j.user.identities.length===0;
    if(window.toast)toast(jaExistia
      ?"Este e-mail já tem conta. Entre com a senha original — criar de novo não troca a senha. Se não lembrar, toque em “Esqueci minha senha”."
-     :"Conta criada. Confirme o e-mail pelo link que enviamos — ele abre o aplicativo — e depois toque Entrar.");
+     :"Conta criada no teste sem travar no e-mail. Toque Entrar com seu e-mail e senha para continuar.");
    return;
   }
   stSalvarSessao(j);
@@ -4180,7 +4183,7 @@ async function stCriarContaProfissional(){
    const jaExistia=j.user&&Array.isArray(j.user.identities)&&j.user.identities.length===0;
    if(window.toast)toast(jaExistia
      ?"Este e-mail já tem conta. Entre com a senha original — criar de novo não troca a senha. Se não lembrar, toque em “Esqueci minha senha”."
-     :"Conta criada. Confirme o e-mail pelo link que enviamos — ele abre o aplicativo — e depois toque Entrar.");
+     :"Conta criada no teste sem travar no e-mail. Toque Entrar com seu e-mail e senha para continuar.");
    return;
   }
   stSalvarSessao(j);
@@ -4644,10 +4647,12 @@ async function stCancelarCliente(){
   }catch(e){if(window.toast)toast(stMsgErro(e));}
 }
 async function stCancelarComoProfissional(){
-  if(!confirm("Cancelar este serviço? O cliente não paga taxa quando o profissional cancela."))return;
+  const motivo=prompt("Problema no serviço / cancelar com justificativa\n\nEscreva o motivo do cancelamento. O cliente não paga taxa quando o profissional cancela.");
+  if(motivo==null)return;
+  if(!motivo.trim()){if(window.toast)toast("Escreva a justificativa para cancelar.");return;}
   try{
     await stRpc("transicao_solicitacao",{p_solicitacao_id:stSolicitacaoId,
-      p_acao:"cancelar",p_motivo:"cancelado pelo profissional no app"});
+      p_acao:"cancelar",p_motivo:"cancelado pelo profissional: "+motivo.trim().slice(0,300)});
     window.S.request=null; window.go("r-home");
     if(window.toast)toast("Serviço cancelado. Cliente sem taxa.");
   }catch(e){if(window.toast)toast(stMsgErro(e));}
@@ -5086,10 +5091,19 @@ function vvEsperaMinGratis(a){
   return a&&a.espera_tipo==="presencial_banco_cartorio"?5:2;
 }
 function vvRelogioEsperaHtml(a){
-  if(!a||!a.espera_inicio)return "";
-  if(["chegou_retirada"].indexOf(a.situacao)<0 && a.espera_valor_centavos==null)return "";
-  return "<div class='waitclock' data-wait-clock='1' data-inicio='"+stEsc(a.espera_inicio)
-    +"' data-gratis='"+vvEsperaMinGratis(a)+"'>"
+  if(!a)return "";
+  var inicio=a.espera_inicio||a.espera_inicio_em||(a.espera_relogio&&a.espera_relogio.inicio_em);
+  if(!inicio){
+    if(a.situacao==="a_caminho_retirada")
+      return "<div class='waitclock'><div class='r'>Tempo de espera</div><div class='t'>00:00</div>"
+        +"<div class='r'>"+stEsc(vvEsperaRegraTexto(a))+". O relógio começa ao tocar CHEGUEI.</div></div>";
+    return "";
+  }
+  if(["chegou_retirada","em_andamento"].indexOf(a.situacao)<0 && a.espera_valor_centavos==null)return "";
+  var gratis=a.espera_minutos_gratis!=null?a.espera_minutos_gratis
+    :(a.espera_relogio&&a.espera_relogio.minutos_gratis!=null?a.espera_relogio.minutos_gratis:vvEsperaMinGratis(a));
+  return "<div class='waitclock' data-wait-clock='1' data-inicio='"+stEsc(inicio)
+    +"' data-gratis='"+gratis+"'>"
     +"<div class='r'>Tempo de espera</div><div class='t' data-wait-t>00:00</div>"
     +"<div class='r' data-wait-r>"+stEsc(vvEsperaRegraTexto(a))+"</div></div>";
 }
@@ -6243,6 +6257,117 @@ document.addEventListener("click",function(e){
   else if(b.dataset.act==="recovery-code-open"){e.preventDefault();e.stopPropagation();if(window.go)go("recovery-code");}
   else if(b.dataset.act==="recovery-code-save"){e.preventDefault();e.stopPropagation();stRecuperarComCodigo();}
 },true);
+</script>
+
+<script>
+/* ===== v16: plano consolidado aprovado por Carlos ===== */
+(function(){
+ var st=document.createElement("style");
+ st.textContent=
+  ".vv-progress{display:flex;gap:4px;margin:10px 0}.vv-progress span{flex:1;text-align:center;font-size:10.5px;font-weight:800;color:var(--muted);padding-top:8px;border-top:4px solid #d7e6e8;border-radius:4px}"
+  +".vv-progress span.on{color:#0b5563;border-top-color:#0f766e}"
+  +".menu button{padding-top:11px!important;padding-bottom:11px!important}"
+  +"#st-referral-card .card{padding:12px 14px}#st-referral-card .bigprice{font-size:24px!important;margin:2px 0}";
+ document.head.appendChild(st);
+})();
+/* Cliente e profissional separados: acompanhamento do cliente nunca
+   entra no ambiente profissional nem ocupa a tela inicial. */
+var vvTrackOriginal=stInjetarAcompanhamento;
+stInjetarAcompanhamento=async function(){
+ var tela=window.S?S.screen:"";
+ var pro=window.S&&S.env==="profissional";
+ if(pro){
+   var tc=document.getElementById("st-track-card"); if(tc)tc.remove();
+   if(stTrackTimer){clearInterval(stTrackTimer);stTrackTimer=null;}
+   if(tela==="order-detail"||tela==="active")return stRenderServico();
+   return;
+ }
+ if(tela!=="confirm"&&tela!=="order-detail"){
+   var tc2=document.getElementById("st-track-card"); if(tc2)tc2.remove();
+   if(stTrackTimer){clearInterval(stTrackTimer);stTrackTimer=null;}
+   return;
+ }
+ await vvTrackOriginal();
+ vvProgressoCliente();
+};
+function vvProgressoCliente(){
+ var box=document.getElementById("st-track-card"); if(!box||!stAcompAtual)return;
+ if(box.querySelector(".vv-progress"))return;
+ var sit=stAcompAtual.situacao;
+ var etapas=["Pedido feito","Procurando","Aceito","A caminho","Chegou","Em andamento","Concluído"];
+ var idx={criada:1,ofertada:1,aceita:2,a_caminho_retirada:3,chegou_retirada:4,em_andamento:5,concluida:6}[sit];
+ if(idx==null)return;
+ var div=document.createElement("div"); div.className="vv-progress";
+ div.setAttribute("aria-label","Andamento do pedido");
+ div.innerHTML=etapas.map(function(e,i){return "<span class='"+(i<=idx?"on":"")+"'>"+e+"</span>";}).join("");
+ box.insertBefore(div,box.children[1]||null);
+}
+/* Detalhe no profissional = servico do motoboy, sem tela de cliente. */
+var vvOrderDetailOriginal=SCR["order-detail"];
+SCR["order-detail"]=function(){
+ if(window.S&&S.env==="profissional"){
+  return topbar("Serviço","r-orders")
+   +'<div class="pad"><div id="st-servico-card"><div class="card"><p class="hint" style="margin:0">Carregando serviço…</p></div></div>'
+   +'<div style="height:10px"></div><button type="button" class="btn ghost small" data-act="cancel-service">Problema no serviço / cancelar com justificativa</button>'
+   +'<p class="hint">Se você cancelar, o cliente não paga taxa. A justificativa é obrigatória.</p>'
+   +'<button type="button" class="btn ghost" data-go="r-orders">Continuar — voltar aos serviços</button></div>';
+ }
+ return vvOrderDetailOriginal();
+};
+/* Indicacao compacta no perfil (mesma funcao, menos tela). */
+stCarregarIndicacao=async function(){
+ const box=document.getElementById("st-referral-card");
+ if(!box||box.dataset.stLoaded)return; box.dataset.stLoaded="1";
+ if(!stToken){box.innerHTML="";return;}
+ try{
+  const j=await stRpc("minha_indicacao"); stIndicacaoAtual=j;
+  box.innerHTML="<div class='card'><strong style='font-size:15px'>Indique e ganhe R$ 3,00</strong>"
+   +"<p class='hint' style='margin:4px 0'>Quem indica e quem entra ganham R$ 3,00 após a primeira corrida/entrega paga e concluída do indicado.</p>"
+   +"<div class='kv'><span>Seu código</span><strong style='letter-spacing:.08em'>"+stEsc(j.codigo)+"</strong></div>"
+   +(j.meu_desconto_disponivel_centavos>0?"<p class='hint'><strong>Desconto disponível: "+stBrl(j.meu_desconto_disponivel_centavos)+"</strong></p>":"")
+   +"<div class='row'><button type='button' class='btn small' data-st-share='1'>Compartilhar o app</button>"
+   +"<button type='button' class='btn ghost small' data-st-copy-ref='1'>Copiar código</button></div></div>";
+ }catch(e){box.innerHTML="";}
+};
+/* Ajustes continuos de tela: empresa no topo do perfil, terminal sem
+   navegar e com Continuar claro, relogio tickando. */
+setInterval(function(){
+ if(!window.S)return;
+ if(S.screen==="p-profile"){
+   var emp=document.getElementById("vv-emp-access");
+   var head=document.querySelector(".profilehead");
+   if(emp&&head&&emp.previousElementSibling!==head)head.parentNode.insertBefore(emp,head.nextSibling);
+ }
+ if(S.env==="profissional"){
+   var tc=document.getElementById("st-track-card"); if(tc)tc.remove();
+ }
+ if(S.screen==="p-home"||S.screen==="r-home"){
+   var homeTrack=document.getElementById("st-track-card"); if(homeTrack)homeTrack.remove();
+ }
+ ["st-track-card","st-servico-card"].forEach(function(id){
+   var box=document.getElementById(id); if(!box)return;
+   var txt=box.textContent||"";
+   var terminal=/Cancelada|Concluída|Sem aceite/.test(txt);
+   if(terminal){
+     box.querySelectorAll("[data-st-nav]").forEach(function(b){
+       var hint=b.nextElementSibling;
+       if(hint&&/Google Maps/.test(hint.textContent))hint.remove();
+       b.remove();
+     });
+     if(!box.querySelector("[data-vv-continuar]")){
+       var btn=document.createElement("button");
+       btn.type="button"; btn.className="btn"; btn.setAttribute("data-vv-continuar","1");
+       btn.textContent="Continuar";
+       btn.style.marginTop="12px";
+       btn.addEventListener("click",function(){
+         if(window.go)go(S.env==="profissional"?"r-home":"p-home");
+       });
+       box.appendChild(btn);
+     }
+   }
+ });
+ if(typeof vvTickRelogios==="function")vvTickRelogios();
+},700);
 </script>
 </body>
 </html>
