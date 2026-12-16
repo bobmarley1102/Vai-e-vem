@@ -1179,6 +1179,7 @@ SCR.login = function(){
   + '<div class="field"><label for="li-name">Nome completo (só no primeiro acesso)</label><input id="li-name" value="'+esc(S.user.name)+'" autocomplete="name"></div>'
   + '<button type="button" class="btn" data-act="enter">'+(pass?"Entrar como passageiro":"Entrar como profissional")+'</button>'
   + '<button type="button" class="linkbtn" data-act="forgot-password">Esqueci minha senha</button>'
+  + '<button type="button" class="linkbtn" data-act="recovery-code-open">Tenho um código de recuperação</button>'
   + '<div class="alert blue" style="margin-top:14px">'+ic("shield",20)+'<span>Entrar em um perfil <strong>não vincula</strong> o outro automaticamente — mesmo que nome, e-mail ou telefone sejam iguais. A vinculação exige confirmação segura de identidade.</span></div>'
   + '<p class="hint center">Ambiente de teste: sua conta e seus pedidos ficam no servidor de teste.</p>'
   + '</div>';
@@ -3101,7 +3102,7 @@ function stMsgErro(e){
   email_address_invalid:"E-mail inválido. Confira o endereço digitado.",
   validation_failed:"Confira os dados digitados e tente de novo.",
   over_request_rate_limit:"Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.",
-  over_email_send_rate_limit:"Muitos e-mails pedidos seguidos. Aguarde alguns minutos e tente de novo.",
+  over_email_send_rate_limit:"O servidor de teste atingiu o limite de e-mails por agora. Aguarde até uma hora e tente de novo, ou use “Tenho um código de recuperação” se o administrador te passou um código.",
   signup_disabled:"Cadastro novo está fechado neste momento. Se já tem conta, toque em “Já tenho conta”.",
   same_password:"A nova senha precisa ser diferente da senha atual.",
   session_not_found:"Sua sessão venceu. Entre de novo com e-mail e senha.",
@@ -6193,11 +6194,54 @@ window.stReceberLinkAuth=function(url){
     if(window.go)go("login");
   }catch(e){if(window.toast)toast("Não consegui abrir esse link. Peça um novo em “Esqueci minha senha”.");}
 };
+/* ===== v15: recuperacao por codigo unico do administrador =====
+   O e-mail embutido do servidor de teste tem limite baixo; o admin
+   gera um codigo de uso unico e validade curta, guardado no servidor
+   so como resumo. Aqui a pessoa troca a senha com o codigo. */
+SCR["recovery-code"]=function(){
+  return topbar("Código de recuperação","login")
+  + '<div class="pad">'
+  + '<p class="sub" style="margin-top:8px">Digite o <strong>código de uso único</strong> que o administrador te passou e crie uma <strong>nova senha</strong>. O código vence rápido e só funciona uma vez.</p>'
+  + '<div class="field"><label for="rc-email">E-mail de acesso</label><input id="rc-email" type="email" autocomplete="email" placeholder="Seu e-mail"></div>'
+  + '<div class="field"><label for="rc-code">Código de recuperação</label><input id="rc-code" autocomplete="one-time-code" autocapitalize="characters" placeholder="Código recebido"></div>'
+  + '<div class="field"><label for="rc-pass">Nova senha</label><input id="rc-pass" type="password" autocomplete="new-password" placeholder="Pelo menos 6 caracteres"></div>'
+  + '<div class="field"><label for="rc-pass2">Repita a nova senha</label><input id="rc-pass2" type="password" autocomplete="new-password" placeholder="Repita a nova senha"></div>'
+  + '<button type="button" class="btn" data-act="recovery-code-save">Trocar senha e entrar</button>'
+  + '</div>';
+};
+async function stRecuperarComCodigo(){
+  const email=((document.getElementById("rc-email")||{}).value||"").trim();
+  const codigo=((document.getElementById("rc-code")||{}).value||"").trim();
+  const senha=(document.getElementById("rc-pass")||{}).value||"";
+  const senha2=(document.getElementById("rc-pass2")||{}).value||"";
+  if(!email||!codigo){if(window.toast)toast("Digite seu e-mail e o código de recuperação.");return;}
+  if(senha.length<6){if(window.toast)toast("Crie uma senha com pelo menos 6 caracteres.");return;}
+  if(senha!==senha2){if(window.toast)toast("As duas senhas não são iguais. Confira e tente de novo.");return;}
+  try{
+    if(window.toast)toast("Conferindo o código…");
+    await stRpc("recuperar_acesso_com_codigo",
+      {p_email:email,p_codigo:codigo,p_nova_senha:senha});
+    const j=await stFetch("/auth/v1/token?grant_type=password",
+      {method:"POST",body:JSON.stringify({email:email,password:senha})});
+    if(j.access_token)stSalvarSessao(j);
+    const estado=await stSincronizarConta(false);
+    if(window.S)S.env=estado&&estado.perfil_passageiro_id?"passageiro":"profissional";
+    if(window.go)go(window.S&&S.env==="profissional"?(S.proStatus==="approved"?"r-home":"analysis"):"p-home");
+    if(window.toast)toast("Senha trocada. Bem-vindo de volta ao VAI E VEM!");
+  }catch(e){
+    const m=(e&&(e.message||e.msg))||"";
+    if(window.toast)toast(m.indexOf("codigo_recuperacao_invalido")>=0
+      ?"Código inválido, vencido ou já usado. Confira o código ou peça um novo ao administrador."
+      :stMsgErro(e));
+  }
+}
 document.addEventListener("click",function(e){
   const b=e.target.closest?e.target.closest("[data-act]"):null;
   if(!b)return;
   if(b.dataset.act==="forgot-password"){e.preventDefault();e.stopPropagation();stEsqueciSenha();}
   else if(b.dataset.act==="reset-password-save"){e.preventDefault();e.stopPropagation();stSalvarNovaSenha();}
+  else if(b.dataset.act==="recovery-code-open"){e.preventDefault();e.stopPropagation();if(window.go)go("recovery-code");}
+  else if(b.dataset.act==="recovery-code-save"){e.preventDefault();e.stopPropagation();stRecuperarComCodigo();}
 },true);
 </script>
 </body>
