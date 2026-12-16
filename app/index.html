@@ -1124,11 +1124,7 @@ SCR.welcome = function(){
   + '<button type="button" class="choice pro" data-act="start-pro"><span class="ic">'+ic("bike",24)+'</span><span><strong>Criar conta de Profissional</strong><span>Cadastro direto por WhatsApp · sem precisar ser passageiro antes</span></span><span class="chev">'+ic("chev",19)+'</span></button>'
   + '<button type="button" class="btn ghost" data-go="login">Já tenho conta</button>'
   + '<button type="button" class="linkbtn" data-go="link-info">Tenho contas nos dois apps atuais — vincular perfis</button>'
-  + '<div class="card" style="margin-top:8px"><div class="kv"><span>Passageiro</span><strong>E-mail e senha</strong></div>'
-  + '<div class="kv"><span>Profissional</span><strong>WhatsApp e senha</strong></div>'
-  + '<div class="kv"><span>Vinculação dos perfis</span><strong>Só com confirmação segura</strong></div>'
-  + '<div class="kv"><span>Carteiras e históricos</span><strong>Sempre separados</strong></div></div>'
-  + '<p class="hint center">Ambiente de teste no servidor. Cada conta vê só os próprios dados.</p>'
+  + '<div aria-hidden="true" style="min-height:88px"></div>'
   + '</div>';
 };
 
@@ -1182,6 +1178,7 @@ SCR.login = function(){
   + '<div class="field"><label for="li-pass">Senha</label><input id="li-pass" type="password" autocomplete="current-password" placeholder="Sua senha"></div>'
   + '<div class="field"><label for="li-name">Nome completo (só no primeiro acesso)</label><input id="li-name" value="'+esc(S.user.name)+'" autocomplete="name"></div>'
   + '<button type="button" class="btn" data-act="enter">'+(pass?"Entrar como passageiro":"Entrar como profissional")+'</button>'
+  + '<button type="button" class="linkbtn" data-act="forgot-password">Esqueci minha senha</button>'
   + '<div class="alert blue" style="margin-top:14px">'+ic("shield",20)+'<span>Entrar em um perfil <strong>não vincula</strong> o outro automaticamente — mesmo que nome, e-mail ou telefone sejam iguais. A vinculação exige confirmação segura de identidade.</span></div>'
   + '<p class="hint center">Ambiente de teste: sua conta e seus pedidos ficam no servidor de teste.</p>'
   + '</div>';
@@ -3029,7 +3026,7 @@ const ST_RPC_SEGURO_RETRY=new Set(["meu_estado","estado_dinamica","prever_preco"
  "admin_listar_resgates","admin_listar_solicitacoes_contrato",
  "meu_contrato_solicitacao","definir_online_profissional",
  "definir_chuva_manual","atualizar_localizacao_profissional",
- "registrar_cheguei","reordenar_paradas","criar_empresa_teste",
+ "registrar_cheguei","reordenar_paradas","criar_empresa_teste","criar_perfil_passageiro","criar_perfil_profissional",
  "meu_estado_v11","prever_preco_v11","estado_regras_v11","estado_despacho",
  "estado_fidelidade_empresarial","listar_contrapropostas","estado_pix_homologacao",
  "admin_listar_fila_push","definir_preferencia_servico","iniciar_deslocamento",
@@ -3093,7 +3090,29 @@ async function stFetch(path,opts={},tentouRefresh){
  throw ultimo;
 }
 function stMsgErro(e){
- const m=(e&&e.message)||(typeof e==="string"?e:"");
+ const codigo=(e&&(e.error_code||e.code))||"";
+ const m=(e&&(e.message||e.msg||e.error_description||e.error))||(typeof e==="string"?e:"");
+ const authMapa={
+  invalid_credentials:"E-mail ou senha incorretos. Se você já tinha conta, use a senha original — criar a conta de novo não troca a senha. Se não lembrar, toque em “Esqueci minha senha”.",
+  email_not_confirmed:"Confirme seu e-mail pelo link que enviamos e depois toque Entrar.",
+  user_already_exists:"Este e-mail já tem conta. Toque em “Já tenho conta” e entre com a senha original, ou use “Esqueci minha senha”.",
+  email_exists:"Este e-mail já tem conta. Toque em “Já tenho conta” e entre com a senha original, ou use “Esqueci minha senha”.",
+  weak_password:"Senha fraca. Crie uma senha com pelo menos 6 caracteres, misturando letras e números.",
+  email_address_invalid:"E-mail inválido. Confira o endereço digitado.",
+  validation_failed:"Confira os dados digitados e tente de novo.",
+  over_request_rate_limit:"Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.",
+  over_email_send_rate_limit:"Muitos e-mails pedidos seguidos. Aguarde alguns minutos e tente de novo.",
+  signup_disabled:"Cadastro novo está fechado neste momento. Se já tem conta, toque em “Já tenho conta”.",
+  same_password:"A nova senha precisa ser diferente da senha atual.",
+  session_not_found:"Sua sessão venceu. Entre de novo com e-mail e senha.",
+  refresh_token_not_found:"Sua sessão venceu. Entre de novo com e-mail e senha.",
+  otp_expired:"O link venceu ou já foi usado. Peça um novo em “Esqueci minha senha”.",
+  flow_state_expired:"O link venceu. Peça um novo em “Esqueci minha senha”."
+ };
+ if(authMapa[codigo]) return authMapa[codigo];
+ if(/invalid login credentials/i.test(m)) return authMapa.invalid_credentials;
+ if(/email not confirmed/i.test(m)) return authMapa.email_not_confirmed;
+ if(/already registered|already exists/i.test(m)) return authMapa.user_already_exists;
  const mapa={nao_autenticado:"Entre na sua conta para continuar.",
   perfil_passageiro_necessario:"Crie sua conta de passageiro primeiro.",
   perfil_profissional_necessario:"Crie sua conta de profissional primeiro.",
@@ -3161,7 +3180,7 @@ function stMsgErro(e){
   fidelidade_invalida:"Fidelidade empresarial inválida: faixas e percentuais precisam ter o mesmo tamanho.",
   config_invalida:"Configuração inválida. Confira os valores."};
  for(const k in mapa){ if(m.indexOf(k)>=0) return mapa[k]; }
- return "Não deu certo agora. Confira a conexão e tente de novo."+(m?" ("+m+")":"");
+ return "Não deu certo agora. Tente de novo em alguns instantes."+(m?" ("+m+")":"");
 }
 const stRpc=(nome,args)=>stFetch("/rest/v1/rpc/"+nome,{method:"POST",body:JSON.stringify(args||{})});
 const stEsc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -4114,13 +4133,16 @@ async function stCriarContaPassageiro(){
   if(window.toast)toast("Informe nome, e-mail e uma senha com pelo menos 6 caracteres.");return;}
  try{
   if(window.toast)toast("Criando sua conta…");
-  const j=await stFetch("/auth/v1/signup",{method:"POST",
+  const j=await stFetch("/auth/v1/signup?redirect_to="+encodeURIComponent("vai-e-vem://auth-callback"),{method:"POST",
    body:JSON.stringify({email:email,password:senha})});
   stPendenteSalvar({tipo:"passageiro",nome:nome.trim(),email:email,whats:whats,ref:ref});
   if(!j.access_token){
    if(window.S){S.user={name:nome.trim(),email:email,whats:whats};S.loginType="passageiro";}
    if(window.go)go("login");
-   if(window.toast)toast("Conta criada. Confirme o e-mail se for pedido e depois toque Entrar.");
+   const jaExistia=j.user&&Array.isArray(j.user.identities)&&j.user.identities.length===0;
+   if(window.toast)toast(jaExistia
+     ?"Este e-mail já tem conta. Entre com a senha original — criar de novo não troca a senha. Se não lembrar, toque em “Esqueci minha senha”."
+     :"Conta criada. Confirme o e-mail pelo link que enviamos — ele abre o aplicativo — e depois toque Entrar.");
    return;
   }
   stSalvarSessao(j);
@@ -4147,14 +4169,17 @@ async function stCriarContaProfissional(){
   let j;
   if(stToken){j={access_token:stToken};}
   else{
-   j=await stFetch("/auth/v1/signup",{method:"POST",
+   j=await stFetch("/auth/v1/signup?redirect_to="+encodeURIComponent("vai-e-vem://auth-callback"),{method:"POST",
     body:JSON.stringify({email:email,password:senha})});
   }
   stPendenteSalvar({tipo:"profissional",nome:nome.trim(),email:email,whats:whats,ref:ref,categoria:categoria});
   if(!j.access_token){
    if(window.S){S.user={name:nome.trim(),email:email,whats:whats};S.loginType="profissional";}
    if(window.go)go("login");
-   if(window.toast)toast("Conta criada. Confirme o e-mail se for pedido e depois toque Entrar.");
+   const jaExistia=j.user&&Array.isArray(j.user.identities)&&j.user.identities.length===0;
+   if(window.toast)toast(jaExistia
+     ?"Este e-mail já tem conta. Entre com a senha original — criar de novo não troca a senha. Se não lembrar, toque em “Esqueci minha senha”."
+     :"Conta criada. Confirme o e-mail pelo link que enviamos — ele abre o aplicativo — e depois toque Entrar.");
    return;
   }
   stSalvarSessao(j);
@@ -4351,7 +4376,12 @@ document.addEventListener("click",function(e){
  const t=document.getElementById("st-toggle");
  if(t)t.style.display="none";
  if(stToken){
-  stSincronizarConta(true).catch(function(){stLimparSessaoLocal();if(window.go)go("welcome");});
+  stSincronizarConta(true).catch(function(e){
+   const venceu=e&&(e.__status===401||e.__status===403||/nao_autenticado|session_not_found|refresh_token/i.test(e.message||e.msg||e.error_code||""));
+   if(venceu)stLimparSessaoLocal();
+   if(window.go)go("welcome");
+   if(!venceu&&window.toast)toast("Não consegui confirmar sua sessão agora, mas ela ficou salva. Confira a internet e abra o app de novo.");
+  });
  }
 })();
 
@@ -6106,6 +6136,69 @@ async function vvAdminSalvarTarifas(){
     vvAdminTarifas();
   }catch(e){ if(window.toast)toast(stMsgErro(e)); }
 }
+</script>
+
+<script>
+/* ===== v14: acesso corrigido (erro claro, conta existente, recuperar senha) ===== */
+SCR["reset-password"]=function(){
+  return topbar("Criar nova senha","login")
+  + '<div class="pad">'
+  + '<p class="sub" style="margin-top:8px">Você abriu o link de recuperação. Crie uma <strong>nova senha</strong> para voltar a entrar na sua conta.</p>'
+  + '<div class="field"><label for="rp-pass">Nova senha</label><input id="rp-pass" type="password" autocomplete="new-password" placeholder="Pelo menos 6 caracteres"></div>'
+  + '<div class="field"><label for="rp-pass2">Repita a nova senha</label><input id="rp-pass2" type="password" autocomplete="new-password" placeholder="Repita a nova senha"></div>'
+  + '<button type="button" class="btn" data-act="reset-password-save">Salvar nova senha e entrar</button>'
+  + '</div>';
+};
+async function stEsqueciSenha(){
+  const email=((document.getElementById("li-email")||{}).value||"").trim();
+  if(!email){if(window.toast)toast("Digite seu e-mail de acesso e toque em “Esqueci minha senha” de novo.");const el=document.getElementById("li-email");if(el)el.focus();return;}
+  try{
+    if(window.toast)toast("Enviando o link de recuperação…");
+    await stFetch("/auth/v1/recover?redirect_to="+encodeURIComponent("vai-e-vem://auth-callback"),
+      {method:"POST",body:JSON.stringify({email:email})});
+    if(window.toast)toast("Se este e-mail tiver conta, enviamos um link de recuperação. Abra o e-mail neste celular e toque no link — ele volta para o aplicativo para você criar a nova senha.");
+  }catch(e){if(window.toast)toast(stMsgErro(e));}
+}
+async function stSalvarNovaSenha(){
+  const senha=(document.getElementById("rp-pass")||{}).value||"";
+  const senha2=(document.getElementById("rp-pass2")||{}).value||"";
+  if(senha.length<6){if(window.toast)toast("Crie uma senha com pelo menos 6 caracteres.");return;}
+  if(senha!==senha2){if(window.toast)toast("As duas senhas não são iguais. Confira e tente de novo.");return;}
+  if(!stToken){if(window.toast)toast("O link de recuperação venceu. Peça um novo em “Esqueci minha senha”.");if(window.go)go("login");return;}
+  try{
+    if(window.toast)toast("Salvando sua nova senha…");
+    await stFetch("/auth/v1/user",{method:"PUT",body:JSON.stringify({password:senha})});
+    const estado=await stSincronizarConta(false);
+    if(window.S)S.env=estado&&estado.perfil_passageiro_id?"passageiro":"profissional";
+    if(window.go)go(window.S&&S.env==="profissional"?(S.proStatus==="approved"?"r-home":"analysis"):"p-home");
+    if(window.toast)toast("Senha trocada. Bem-vindo de volta ao VAI E VEM!");
+  }catch(e){if(window.toast)toast(stMsgErro(e));}
+}
+window.stReceberLinkAuth=function(url){
+  try{
+    const texto=String(url||"");
+    const hash=texto.indexOf("#")>=0?texto.slice(texto.indexOf("#")+1):"";
+    const query=texto.indexOf("?")>=0?texto.slice(texto.indexOf("?")+1).split("#")[0]:"";
+    const par=new URLSearchParams(hash||query);
+    const erro=par.get("error_description")||par.get("error");
+    if(erro){if(window.toast)toast("O link venceu ou já foi usado. Peça um novo em “Esqueci minha senha”.");if(window.go)go("login");return;}
+    const access=par.get("access_token"), refresh=par.get("refresh_token"), tipo=par.get("type");
+    if(access){
+      stSalvarSessao({access_token:access,refresh_token:refresh});
+      if(tipo==="recovery"){if(window.go)go("reset-password");if(window.toast)toast("Crie sua nova senha para voltar a entrar.");return;}
+      stSincronizarConta(true).then(function(){if(window.toast)toast("E-mail confirmado. Bem-vindo ao VAI E VEM!");})
+        .catch(function(e){if(window.toast)toast(stMsgErro(e));});
+      return;
+    }
+    if(window.go)go("login");
+  }catch(e){if(window.toast)toast("Não consegui abrir esse link. Peça um novo em “Esqueci minha senha”.");}
+};
+document.addEventListener("click",function(e){
+  const b=e.target.closest?e.target.closest("[data-act]"):null;
+  if(!b)return;
+  if(b.dataset.act==="forgot-password"){e.preventDefault();e.stopPropagation();stEsqueciSenha();}
+  else if(b.dataset.act==="reset-password-save"){e.preventDefault();e.stopPropagation();stSalvarNovaSenha();}
+},true);
 </script>
 </body>
 </html>

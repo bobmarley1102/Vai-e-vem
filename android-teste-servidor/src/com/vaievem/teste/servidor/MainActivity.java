@@ -15,6 +15,7 @@ import android.webkit.WebView;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebViewClient;
 import android.os.Build;
+import org.json.JSONObject;
 
 /**
  * VAI & VEM Passageiro v1.2 — sem servidor.
@@ -33,6 +34,8 @@ public class MainActivity extends Activity {
     private static final int REQ_NOTIFICATIONS = 102;
 
     private WebView webView;
+    private String pendingAuthUrl;
+    private boolean pageLoaded;
     private GeolocationPermissions.Callback pendingGeoCallback;
     private String pendingGeoOrigin;
 
@@ -64,6 +67,12 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 return handleExternalUrl(url);
+            }
+
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                pageLoaded = true;
+                deliverPendingAuthUrl();
             }
         });
 
@@ -107,7 +116,31 @@ public class MainActivity extends Activity {
 
         // v11: ponte do servico de ofertas (online, segundo plano/tela bloqueada)
         webView.addJavascriptInterface(new PonteAndroid(), "VaiEVemAndroid");
+        captureAuthIntent(getIntent());
         webView.loadUrl(APP_URL);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        captureAuthIntent(intent);
+        deliverPendingAuthUrl();
+    }
+
+    private void captureAuthIntent(Intent intent) {
+        if (intent == null || intent.getData() == null) return;
+        String url = intent.getData().toString();
+        if (url.startsWith("vai-e-vem://auth-callback")) pendingAuthUrl = url;
+    }
+
+    private void deliverPendingAuthUrl() {
+        if (!pageLoaded || pendingAuthUrl == null || webView == null) return;
+        String url = pendingAuthUrl;
+        pendingAuthUrl = null;
+        webView.evaluateJavascript(
+                "window.stReceberLinkAuth && window.stReceberLinkAuth("
+                        + JSONObject.quote(url) + ")", null);
     }
 
     @Override

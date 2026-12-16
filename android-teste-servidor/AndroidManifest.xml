@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.vaievem.teste.servidor"
-    android:versionCode="13"
-    android:versionName="teste-servidor-13">
+    android:versionCode="14"
+    android:versionName="teste-servidor-14">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
 
@@ -32,6 +32,13 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- v14: retorno dos links de confirmacao/recuperacao de senha -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="vai-e-vem" android:host="auth-callback" />
             </intent-filter>
         </activity>
         <!-- Servico so roda com o profissional online; para ao ficar offline.
