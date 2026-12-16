@@ -39,7 +39,7 @@ button{cursor:pointer}
 button,[role=button],select,summary,input:not([type=checkbox],[type=radio]){min-height:36px}
 :focus-visible{outline:3px solid rgba(18,181,201,.55); outline-offset:2px}
 
-.layout{max-width:1240px;margin:0 auto;padding:28px 22px 40px;display:grid;grid-template-columns:minmax(320px,460px) 1fr;gap:34px;align-items:start}
+.layout{max-width:560px;margin:0 auto;padding:18px 14px 34px;display:grid;grid-template-columns:1fr;gap:22px;align-items:start}.guide{display:none!important}
 
 /* ---------- Guide (evaluation panel) ---------- */
 .guide{padding-top:10px}
@@ -488,23 +488,14 @@ var S = {
   screen:"welcome", env:"passageiro",
   hasPassenger:false, hasPro:false, linked:false,
   loginType:"passageiro", passEntry:"new", proEntry:"direct", linkContext:"",
-  user:{name:"Carlos Jonathan", email:"carlos@exemplo.com", whats:"(11) 90000-0000"},
+  user:{name:"", email:"", whats:""}, ehAdmin:false,
   proStatus:"none",           /* none | pending | approved | rejected */
   proCategory:"moto", docs:{}, online:false,
   vehicle:"moto", extraStops:0, modality:"normal", empVehicle:"moto", idaVolta:{delivery:false,company:false},
   request:null,               /* null | waiting | active */
   activeStep:0, ratingTags:{},
-  walletP:42.50, walletPro:318.70, walletProPending:64.00,
-  movP:[{t:"Crédito via PIX",d:"Ontem · exemplo",v:50,plus:true},{t:"Corrida de moto",d:"Segunda · exemplo",v:-18.40,plus:false},{t:"Entrega de documentos",d:"Domingo · exemplo",v:-21.00,plus:false}],
-  movPro:[{t:"Entrega empresarial Normal",d:"Hoje · exemplo",v:33.60,plus:true},{t:"Corrida de moto",d:"Hoje · exemplo",v:22.57,plus:true},{t:"Saque via PIX",d:"Ontem · exemplo",v:-200,plus:false}],
-  ordersP:[
-    {icon:"bike",t:"Corrida de moto",d:"Cumbica → Centro de Guarulhos · concluída",v:22.57,st:"Concluída",cls:"green"},
-    {icon:"pkg",t:"Entrega de documentos",d:"Guarulhos → Brás · concluída",v:28.21,st:"Concluída",cls:"green"}
-  ],
-  ordersPro:[
-    {icon:"pkg",t:"Entrega empresarial Normal",d:"Guarulhos → Tatuapé · concluída",v:33.60,st:"Concluída",cls:"green"},
-    {icon:"bike",t:"Corrida de moto",d:"Cumbica → Jardim do Triunfo · concluída",v:22.57,st:"Concluída",cls:"green"}
-  ],
+  walletP:0, walletPro:0, walletProPending:0,
+  movP:[], movPro:[], ordersP:[], ordersPro:[],
   seen:{}
 };
 var view = document.getElementById("view");
@@ -570,12 +561,14 @@ function bottomNav(){
       }).join("") + '</nav>';
 }
 function orderList(list){
+  if(!list || !list.length) return '<div class="card"><p class="hint" style="margin:0">Nenhum pedido ainda nesta conta.</p></div>';
   return '<div class="card" style="padding:6px 16px">' + list.map(function(o){
     return '<div class="mov"><span class="ic">'+ic(o.icon,20)+'</span><div style="min-width:0"><strong>'+o.t+'</strong><small>'+o.d+'</small></div>'
       + '<div style="margin-left:auto;text-align:right;flex:0 0 auto"><div class="amt">'+brl(o.v)+'</div><span class="pill '+o.cls+'">'+o.st+'</span></div></div>';
   }).join("") + '</div>';
 }
 function movList(list){
+  if(!list || !list.length) return '<div class="card"><p class="hint" style="margin:0">Nenhuma movimentação ainda nesta conta.</p></div>';
   return '<div class="card" style="padding:6px 16px">' + list.map(function(m){
     return '<div class="mov"><span class="ic">'+ic(m.plus?"plus":"card",19)+'</span><div><strong>'+m.t+'</strong><small>'+m.d+'</small></div>'
       + '<span class="amt '+(m.plus?"plus":"minus")+'">'+(m.plus?"+":"−")+' '+brl(m.v)+'</span></div>';
@@ -607,9 +600,9 @@ function mkFlow(origin, dest){
   return F;
 }
 var ROUTES = {
-  ride:     mkFlow("Cumbica, Guarulhos", "Rua São Ludgero, Jardim do Triunfo, Guarulhos"),
-  delivery: mkFlow("Centro, Guarulhos", "Brás, São Paulo"),
-  company:  mkFlow("Centro, Guarulhos", "Vila Galvão, Guarulhos")
+  ride:     mkFlow("", ""),
+  delivery: mkFlow("", ""),
+  company:  mkFlow("", "")
 };
 var FLOW_SCREEN = { ride:"ride", delivery:"delivery", company:"company" };
 function flowOf(screen){ return ROUTES[screen] ? screen : null; }
@@ -630,9 +623,12 @@ function previewParams(flow, mod){
   var modalidade = flow==="company" ? mod : null;
   var distancia_m = Math.round(km*1000); /* ida (trajeto inteiro); servidor compoe a volta */
   var ida_volta = flow!=="ride" && !!(S.idaVolta && S.idaVolta[flow]);
+  var F=ROUTES[flow];
   return { tipo:tipo, veiculo:veiculo, modalidade:modalidade, distancia_m:distancia_m,
-           ida_volta:ida_volta,
-           key:[tipo,veiculo,modalidade||"-",distancia_m,ida_volta?"iv":"so-ida"].join("|") };
+           ida_volta:ida_volta, retirada_lat:F.originPt?F.originPt.lat:null,
+           retirada_lng:F.originPt?F.originPt.lng:null,
+           key:[tipo,veiculo,modalidade||"-",distancia_m,ida_volta?"iv":"so-ida",
+             F.originPt?F.originPt.lat.toFixed(4)+","+F.originPt.lng.toFixed(4):"-"].join("|") };
 }
 function previewLogado(){ return !!(window.stLogado && window.stLogado()); }
 function schedulePreview(par){
@@ -678,7 +674,7 @@ function priceNote(flow, mod){
   var par = previewParams(flow, mod);
   if(!par) return "O preço aparece depois que a rota real for calculada. Sem rota, nenhum valor é inventado.";
   if(!previewLogado())
-    return "Entre na sua conta no painel de teste (botão “Teste servidor”) para ver o preço final. Sem login, nenhum valor é mostrado como final.";
+    return "Entre na sua conta para ver o preço final. Sem login, nenhum valor é mostrado como final.";
   var v = flow==="ride" ? priceRide() : flow==="delivery" ? priceDelivery() : priceEmp(mod);
   if(v==null && PREV.erro[par.key])
     return "Não consegui confirmar o preço no servidor agora. Confira a conexão e toque de novo — nenhum valor local é mostrado como final.";
@@ -1127,7 +1123,7 @@ SCR.welcome = function(){
   + '<div class="kv"><span>Profissional</span><strong>WhatsApp e senha</strong></div>'
   + '<div class="kv"><span>Vinculação dos perfis</span><strong>Só com confirmação segura</strong></div>'
   + '<div class="kv"><span>Carteiras e históricos</span><strong>Sempre separados</strong></div></div>'
-  + '<p class="hint center">Teste no servidor: entre pelo painel abaixo para usar os fluxos reais de teste.<br>Os APKs atuais continuam como estão.</p>'
+  + '<p class="hint center">Ambiente de teste no servidor. Cada conta vê só os próprios dados.</p>'
   + '</div>';
 };
 
@@ -1142,9 +1138,9 @@ SCR["signup-passenger"] = function(){
   + '<div class="field"><label for="sp-name">Nome completo</label><input id="sp-name" value="'+esc(S.user.name)+'" autocomplete="name"></div>'
   + '<div class="field"><label for="sp-email">E-mail</label><input id="sp-email" type="email" value="'+esc(S.user.email)+'" autocomplete="email"></div>'
   + (add ? '' : '<div class="field"><label for="sp-whats">WhatsApp (contato)</label><input id="sp-whats" value="'+esc(S.user.whats)+'" autocomplete="tel"></div>')
-  + '<div class="field"><label for="sp-pass">Senha</label><input id="sp-pass" type="password" value="demonstracao" autocomplete="new-password"></div>'
+  + '<div class="field"><label for="sp-pass">Senha</label><input id="sp-pass" type="password" autocomplete="new-password" placeholder="Crie uma senha"></div>'
   + (add ? '<div class="alert blue">'+ic("shield",20)+'<span>Para vincular este perfil ao seu perfil profissional, o próximo passo é a <strong>confirmação segura de identidade</strong> — não basta o nome ou o telefone serem iguais.</span></div>'
-         : '<div class="field codefield"><label for="sp-code">Código enviado ao seu e-mail</label><input id="sp-code" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code"><p class="hint">Demonstração: digite <strong>123456</strong>.</p></div>')
+         : '<div class="field"><label for="sp-ref">Código de indicação (opcional)</label><input id="sp-ref" placeholder="Se alguém te indicou, digite o código" autocomplete="off"></div>')
   + '<button type="button" class="btn" data-act="'+(add?"add-passenger-continue":"create-passenger")+'">'+(add?"Continuar para confirmação segura":"Criar conta de Passageiro")+'</button>'
   + (add ? '' : '<p class="hint center" style="margin-top:12px">Depois, se quiser trabalhar, use <strong>“Torne-se um motorista”</strong> dentro do ambiente passageiro.</p>')
   + '</div>';
@@ -1157,12 +1153,13 @@ SCR["signup-pro"] = function(){
   + '<p class="sub" style="margin-top:8px">Cadastro <strong>direto por WhatsApp</strong>, como no app Profissional atual — <strong>sem criar conta de passageiro antes</strong>. Depois vêm os dados do veículo, os documentos e a análise administrativa.</p>'
   + '<div class="field"><label for="sr-name">Nome completo</label><input id="sr-name" value="'+esc(S.user.name)+'" autocomplete="name"></div>'
   + '<div class="field"><label for="sr-whats">WhatsApp</label><input id="sr-whats" value="'+esc(S.user.whats)+'" autocomplete="tel"></div>'
-  + '<div class="field"><label for="sr-pass">Senha</label><input id="sr-pass" type="password" value="demonstracao" autocomplete="new-password"></div>'
+  + '<div class="field"><label for="sr-email">E-mail de acesso</label><input id="sr-email" type="email" value="'+esc(S.user.email)+'" autocomplete="email"></div>'
+  + '<div class="field"><label for="sr-pass">Senha</label><input id="sr-pass" type="password" autocomplete="new-password" placeholder="Crie uma senha"></div>'
   + '<div class="sect">Como você vai trabalhar?</div>'
   + '<div class="seg" role="group" aria-label="Categoria profissional">'
   + '<button type="button" class="'+(S.proCategory==="moto"?"on":"")+'" data-act="category" data-v="moto">'+ic("bike",20)+' Moto</button>'
   + '<button type="button" class="'+(S.proCategory==="carro"?"on":"")+'" data-act="category" data-v="carro">'+ic("car",20)+' Carro</button></div>'
-  + '<div class="field codefield"><label for="sr-code">Código enviado ao seu WhatsApp</label><input id="sr-code" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code"><p class="hint">Demonstração: digite <strong>123456</strong>.</p></div>'
+  + '<div class="field"><label for="sr-ref">Código de indicação (opcional)</label><input id="sr-ref" placeholder="Se alguém te indicou, digite o código" autocomplete="off"></div>'
   + '<button type="button" class="btn" data-act="create-pro">Continuar cadastro profissional</button>'
   + '<p class="hint">O ambiente profissional só é liberado após a aprovação administrativa. Se depois quiser pedir corridas, você adiciona um perfil de passageiro de dentro do ambiente profissional.</p>'
   + '</div>';
@@ -1176,13 +1173,12 @@ SCR.login = function(){
   + '<div class="seg" role="group" aria-label="Tipo de conta">'
   + '<button type="button" class="'+(pass?"on":"")+'" data-act="login-type" data-v="passageiro">'+ic("user",19)+' Passageiro</button>'
   + '<button type="button" class="'+(!pass?"on":"")+'" data-act="login-type" data-v="profissional">'+ic("bike",19)+' Profissional</button></div>'
-  + (pass
-      ? '<div class="field"><label for="li-email">E-mail</label><input id="li-email" type="email" value="'+esc(S.user.email)+'" autocomplete="email"></div>'
-      : '<div class="field"><label for="li-whats">WhatsApp</label><input id="li-whats" value="'+esc(S.user.whats)+'" autocomplete="tel"></div>')
-  + '<div class="field"><label for="li-pass">Senha</label><input id="li-pass" type="password" value="demonstracao" autocomplete="current-password"></div>'
+  + '<div class="field"><label for="li-email">E-mail de acesso</label><input id="li-email" type="email" value="'+esc(S.user.email)+'" autocomplete="email"></div>'
+  + '<div class="field"><label for="li-pass">Senha</label><input id="li-pass" type="password" autocomplete="current-password" placeholder="Sua senha"></div>'
+  + '<div class="field"><label for="li-name">Nome completo (só no primeiro acesso)</label><input id="li-name" value="'+esc(S.user.name)+'" autocomplete="name"></div>'
   + '<button type="button" class="btn" data-act="enter">'+(pass?"Entrar como passageiro":"Entrar como profissional")+'</button>'
   + '<div class="alert blue" style="margin-top:14px">'+ic("shield",20)+'<span>Entrar em um perfil <strong>não vincula</strong> o outro automaticamente — mesmo que nome, e-mail ou telefone sejam iguais. A vinculação exige confirmação segura de identidade.</span></div>'
-  + '<p class="hint center">Demonstração com conta de exemplo: nenhum dado é enviado ou salvo.</p>'
+  + '<p class="hint center">Ambiente de teste: sua conta e seus pedidos ficam no servidor de teste.</p>'
   + '</div>';
 };
 
@@ -1211,7 +1207,7 @@ SCR["link-confirm"] = function(){
   + '<div class="pad">'
   + '<div class="hero"><h2>Confirmar que<br>é você mesmo</h2><p>A vinculação dos perfis só acontece depois desta confirmação — nunca apenas porque nome, e-mail ou telefone coincidem.</p></div>'
   + '<div class="field codefield"><label for="lc-email">Código enviado ao e-mail do passageiro</label><input id="lc-email" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code"></div>'
-  + '<div class="field codefield"><label for="lc-whats">Código enviado ao WhatsApp do profissional</label><input id="lc-whats" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code"><p class="hint">Demonstração: digite <strong>123456</strong> nos dois campos.</p></div>'
+  + '<div class="field codefield"><label for="lc-whats">Código enviado ao WhatsApp do profissional</label><input id="lc-whats" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="one-time-code"><p class="hint">Vinculação segura em preparação no teste.</p></div>'
   + '<div class="alert blue">'+ic("shield",20)+'<span>Na versão real: códigos de uso único, prazo curto, limite de tentativas e registro no servidor. O perfil profissional ainda passa pela análise de documentos antes de trabalhar.</span></div>'
   + '<button type="button" class="btn" data-act="link-confirm">'+ic("shield",18)+' Confirmar identidade e vincular</button>'
   + '</div>';
@@ -1219,7 +1215,7 @@ SCR["link-confirm"] = function(){
 
 SCR["p-home"] = function(){
   return '<div class="pad">' + brand("Passageiro", false)
-  + '<div class="hero"><h2>Olá, '+esc(S.user.name.split(" ")[0])+' 👋</h2><p>Corrida ou entrega em Guarulhos e região, com o preço final antes de confirmar.</p></div>'
+  + '<div class="hero"><h2>Olá'+(S.user.name?", "+esc(S.user.name.split(" ")[0]):"")+' 👋</h2><p>Corrida ou entrega em Guarulhos e região, com o preço final antes de confirmar.</p></div>'
   + '<div class="searchbox"><div class="line"><span class="pin"></span><input id="home-origin" value="'+esc(ROUTES.ride.originText)+'" placeholder="De onde você sai?" aria-label="De onde você sai"></div>'
   + '<div class="line"><span class="pin dest"></span><input id="home-dest" value="'+esc(ROUTES.ride.destText)+'" placeholder="Para onde você vai?" aria-label="Para onde você vai"></div></div>'
   + '<div class="grid2">'
@@ -1301,11 +1297,11 @@ SCR["p-wallet"] = function(){
   mark("separate");
   return '<div class="pad">' + brand("Passageiro", false)
   + '<div class="wallet"><div class="lbl">Carteira do passageiro</div><div class="bal">'+brl(S.walletP)+'</div>'
-  + '<div class="note">Saldo só para pagar corridas e entregas. Não se mistura com ganhos profissionais.</div></div>'
+  + '<div class="note">Saldo da sua conta no servidor de teste. Não se mistura com ganhos profissionais.</div></div><div id="st-pwallet-card"></div>'
   + '<div class="row"><button type="button" class="btn small" data-act="add-credit">'+ic("pix",18)+' Adicionar via PIX</button>'
   + '<button type="button" class="btn ghost small" data-act="toast-pay">'+ic("card",18)+' Pagamentos</button></div>'
   + '<div class="sect">Movimentações</div>' + movList(S.movP)
-  + '<p class="hint">Valores de exemplo. Na versão real, cada operação fica registrada com segurança no servidor.</p>'
+  + '<p class="hint">Movimentações da sua conta no servidor de teste.</p>'
   + '</div>';
 };
 
@@ -1332,10 +1328,11 @@ SCR["p-profile"] = function(){
   return '<div class="pad">' + brand("Passageiro", false)
   + '<div class="profilehead"><div class="avatar">'+esc(S.user.name.charAt(0))+'</div><div><h2>'+esc(S.user.name)+'</h2><p>'+esc(S.user.email)+'<br>'+esc(S.user.whats)+'</p></div></div>'
   + proBlock
+  + '<div id="st-referral-card"></div>'
   + '<div class="menu">'
   + '<button type="button" data-go="p-orders"><span class="ic">'+ic("receipt",20)+'</span><span class="grow">Histórico<span style="display:block;font-size:12.5px;color:var(--muted);font-weight:600">Corridas e entregas como cliente</span></span><span class="chev">'+ic("chev",18)+'</span></button>'
   + '<button type="button" data-go="p-wallet"><span class="ic">'+ic("wallet",20)+'</span><span class="grow">Carteira e pagamentos</span><span class="chev">'+ic("chev",18)+'</span></button>'
-  + '<button type="button" data-act="toast-ratings-p"><span class="ic">'+ic("star",20)+'</span><span class="grow">Avaliações como cliente<small>Separadas das avaliações de profissional</small></span><span class="stars">'+ic("star",15)+' 4,8</span></button>'
+  + '<button type="button" data-act="toast-ratings-p"><span class="ic">'+ic("star",20)+'</span><span class="grow">Avaliações como cliente<small>Separadas das avaliações de profissional</small></span><span class="stars">'+ic("star",15)+' —</span></button>'
   + '<button type="button" data-act="toast-loyalty"><span class="ic">'+ic("heart",20)+'</span><span class="grow">Fidelidade<small>Descontos por pedidos concluídos</small></span><span class="pill blue">Ativa</span></button>'
   + '<button type="button" data-act="toast-support"><span class="ic">'+ic("headset",20)+'</span><span class="grow">Suporte</span><span class="chev">'+ic("chev",18)+'</span></button>'
   + '<button type="button" data-act="toast-settings"><span class="ic">'+ic("gear",20)+'</span><span class="grow">Configurações do passageiro</span><span class="chev">'+ic("chev",18)+'</span></button>'
@@ -1380,13 +1377,13 @@ SCR["pro-form"] = function(){
   + '<div class="kv"><span>Perfil de passageiro</span><strong>'+(direct?"Não criado (opcional)":"Vinculado com confirmação segura")+'</strong></div></div>'
   + '<div class="field"><label for="pf-cnh">Categoria da CNH</label><select id="pf-cnh">'
   + (moto?'<option>A</option><option selected>AB</option>':'<option selected>B</option><option>AB</option>')+'</select></div>'
-  + '<div class="field"><label for="pf-plate">Placa do veículo</label><input id="pf-plate" value="ABC1D23" maxlength="7"></div>'
+  + '<div class="field"><label for="pf-plate">Placa do veículo</label><input id="pf-plate" placeholder="ABC1D23" maxlength="7"></div>'
   + '<div class="row"><div class="field"><label for="pf-model">'+(moto?"Moto":"Carro")+' (modelo)</label><input id="pf-model" value="'+(moto?"Modelo de exemplo 160":"Modelo de exemplo 1.0")+'"></div>'
-  + '<div class="field"><label for="pf-year">Ano</label><input id="pf-year" value="2023" inputmode="numeric"></div></div>'
-  + '<div class="field"><label for="pf-color">Cor</label><input id="pf-color" value="Preta"></div>'
-  + '<div class="field"><label for="pf-pix">Chave PIX para recebimentos</label><input id="pf-pix" value="profissional@exemplo.com"></div>'
+  + '<div class="field"><label for="pf-year">Ano</label><input id="pf-year" placeholder="Ano" inputmode="numeric"></div></div>'
+  + '<div class="field"><label for="pf-color">Cor</label><input id="pf-color" placeholder="Cor"></div>'
+  + '<div class="field"><label for="pf-pix">Chave PIX para recebimentos</label><input id="pf-pix" placeholder="sua chave PIX"></div>'
   + '<button type="button" class="btn" data-go="docs">Continuar para documentos</button>'
-  + '<p class="hint">Demonstração: nada é enviado. Documentos, veículo e ganhos ficam só no perfil profissional.</p>'
+  + '<p class="hint">Documentos, veículo e ganhos ficam só no perfil profissional.</p>'
   + '</div>';
 };
 
@@ -1425,8 +1422,7 @@ SCR.analysis = function(){
   } else if(rejected){
     mainBtn = '<button type="button" class="btn" data-act="redo-pro">Corrigir e enviar novamente</button>';
   } else {
-    mainBtn = '<button type="button" class="btn ghost" data-go="admin">'+ic("shield",18)+' Ver como administrador (simulação)</button>'
-      + '<p class="hint center">É assim que a aprovação aparece do outro lado.<br>Na versão real, só o painel administrativo aprova — nunca o próprio aparelho.</p>';
+    mainBtn = '<p class="hint center">A aprovação é feita pelo administrador. Você recebe o resultado nesta conta.</p>';
   }
   secondary = S.hasPassenger
     ? '<button type="button" class="btn ghost" data-act="continue-passenger">Continuar como passageiro</button>'
@@ -1467,7 +1463,7 @@ SCR["r-home"] = function(){
       + '<p class="hint">Recusar não gera punição: a solicitação continua disponível para outros profissionais.</p></div>';
   } else if(S.online){
     req = '<div class="alert green">'+ic("bell",20)+'<span><strong>Você está online.</strong> Solicitações de corrida e entrega aparecem aqui para aceitar ou recusar.</span></div>'
-      + '<button type="button" class="btn ghost small" data-act="simulate-request" style="margin-bottom:12px">'+ic("bell",17)+' Simular chegada de solicitação</button>';
+      + '<button type="button" class="btn ghost small" data-act="simulate-request" style="margin-bottom:12px">'+ic("bell",17)+' Buscar solicitações</button>';
   } else {
     req = '<div class="alert blue">'+ic("clock",20)+'<span>Você está <strong>offline</strong>. Fique online para receber corridas e entregas.</span></div>';
   }
@@ -1476,9 +1472,9 @@ SCR["r-home"] = function(){
   + '<button type="button" class="switch'+(S.online?" on":"")+'" data-act="toggle-online" role="switch" aria-checked="'+S.online+'" aria-label="Ficar '+(S.online?"offline":"online")+'"></button></div>'
   + req
   + '<div class="stats">'
-  + '<div class="stat"><strong>'+brl(56.17)+'</strong><span>Ganhos de hoje (exemplo)</span></div>'
-  + '<div class="stat"><strong>7</strong><span>Serviços hoje</span></div>'
-  + '<div class="stat"><span class="stars" style="justify-content:center">'+ic("star",16)+' 4,9</span><span>Avaliação profissional</span></div>'
+  + '<div class="stat"><strong>'+brl(0)+'</strong><span>Ganhos de hoje</span></div>'
+  + '<div class="stat"><strong>'+S.ordersPro.length+'</strong><span>Serviços registrados</span></div>'
+  + '<div class="stat"><span class="stars" style="justify-content:center">'+ic("star",16)+' —</span><span>Avaliação profissional</span></div>'
   + '</div>'
   + '<div class="sect">Serviços recentes</div>' + orderList(S.ordersPro.slice(0,2))
   + '</div>';
@@ -1529,9 +1525,9 @@ SCR["r-orders"] = function(){
   return '<div class="pad">' + brand("Profissional", true)
   + '<h2 class="title">Histórico de serviços</h2><p class="sub">Somente serviços realizados como profissional.</p>'
   + orderList(S.ordersPro)
-  + '<div class="stats"><div class="stat"><strong>96%</strong><span>Aceitação (exemplo)</span></div>'
-  + '<div class="stat"><strong>2%</strong><span>Cancelamentos</span></div>'
-  + '<div class="stat"><span class="stars" style="justify-content:center">'+ic("star",16)+' 4,9</span><span>Avaliação</span></div></div>'
+  + '<div class="stats"><div class="stat"><strong>—</strong><span>Aceitação</span></div>'
+  + '<div class="stat"><strong>—</strong><span>Cancelamentos</span></div>'
+  + '<div class="stat"><span class="stars" style="justify-content:center">'+ic("star",16)+' —</span><span>Avaliação</span></div></div>'
   + '<p class="hint">Cancelamentos excepcionais (problema mecânico, segurança, emergência) podem ser justificados com evidências e não geram penalidade automática sem análise.</p>'
   + '</div>';
 };
@@ -1540,14 +1536,14 @@ SCR["r-wallet"] = function(){
   mark("separate");
   return '<div class="pad">' + brand("Profissional", true)
   + '<div class="wallet"><div class="lbl">Carteira profissional</div><div class="bal">'+brl(S.walletPro)+'</div>'
-  + '<div class="note">Exemplo de demonstração. Nunca se mistura com a carteira de passageiro.</div>'
+  + '<div class="note">Carteira profissional separada da de passageiro. Saldo real do teste no cartão abaixo.</div>'
   + '<div class="split"><div><span>Disponível para saque</span><strong>'+brl(S.walletPro)+'</strong></div>'
   + '<div><span>Pendente</span><strong>'+brl(S.walletProPending)+'</strong></div></div></div>'
   + '<div id="st-wallet-card"></div>'
   + '<div class="row"><button type="button" class="btn small" data-act="withdraw">'+ic("pix",18)+' Sacar via PIX</button>'
   + '<button type="button" class="btn ghost small" data-go="r-orders">'+ic("chart",18)+' Relatório</button></div>'
   + '<div class="sect">Movimentações</div>' + movList(S.movPro)
-  + '<p class="hint">Saldo e movimentações acima são de exemplo (demonstração). A carteira real do servidor de teste, com resgate, aparece no cartão acima. Nenhum percentual de comissão é aplicado sem definição e aprovação.</p>'
+  + '<p class="hint">Nenhum percentual de comissão é aplicado sem definição e aprovação.</p>'
   + '</div>';
 };
 
@@ -1561,9 +1557,9 @@ SCR["r-profile"] = function(){
       ? '<div class="switchcard"><h3>Perfil de passageiro não vinculado</h3><p>Ele só se junta a este perfil após a confirmação segura de identidade — não basta nome, e-mail ou telefone iguais.</p><button type="button" class="btn small" data-act="link-start" data-v="link-existing">'+ic("shield",18)+' Vincular perfis com confirmação segura</button></div>'
       : '<div class="switchcard"><h3>Também quer pedir corrida?</h3><p>Você é só profissional — e pode continuar assim. Se quiser, adicione um perfil de passageiro por e-mail, com carteira e histórico próprios.</p><button type="button" class="btn small" data-act="add-passenger">'+ic("user",18)+' Adicionar perfil de passageiro</button></div>')
   + '<div class="menu">'
-  + '<button type="button" data-act="toast-vehicle"><span class="ic">'+ic(S.proCategory==="moto"?"bike":"car",20)+'</span><span class="grow">Dados do veículo<small>Cadastre sua placa no painel de teste</small></span><span class="pill green">Aprovado</span></button>'
+  + '<button type="button" data-act="toast-vehicle"><span class="ic">'+ic(S.proCategory==="moto"?"bike":"car",20)+'</span><span class="grow">Dados do veículo<small>Placa que o cliente vê para confirmar</small></span><span class="pill green">Aprovado</span></button>'
   + '<button type="button" data-act="toast-docs"><span class="ic">'+ic("id",20)+'</span><span class="grow">Documentos<small>CNH e documentos verificados</small></span><span class="pill green">Verificado</span></button>'
-  + '<button type="button" data-go="r-orders"><span class="ic">'+ic("star",20)+'</span><span class="grow">Avaliações como profissional<small>Separadas das avaliações de cliente</small></span><span class="stars">'+ic("star",15)+' 4,9</span></button>'
+  + '<button type="button" data-go="r-orders"><span class="ic">'+ic("star",20)+'</span><span class="grow">Avaliações como profissional<small>Separadas das avaliações de cliente</small></span><span class="stars">'+ic("star",15)+' —</span></button>'
   + '<button type="button" data-go="r-wallet"><span class="ic">'+ic("pix",20)+'</span><span class="grow">PIX e recebimentos</span><span class="chev">'+ic("chev",18)+'</span></button>'
   + '<button type="button" data-act="toast-support"><span class="ic">'+ic("headset",20)+'</span><span class="grow">Suporte ao profissional</span><span class="chev">'+ic("chev",18)+'</span></button>'
   + '<button type="button" data-act="toast-settings-pro"><span class="ic">'+ic("gear",20)+'</span><span class="grow">Configurações do profissional</span><span class="chev">'+ic("chev",18)+'</span></button>'
@@ -1797,35 +1793,10 @@ SCR.company = function(){
     ["normal","Entrega Normal","Entrega individual, sem agrupamento. Documentos, cartórios e bancos.","green","Individual"],
     ["urgente","Urgente","Entrega individual com prioridade no atendimento.","red","Prioridade"]
   ];
-  var statusHtml, btnLabel="Solicitar e pagar por entrega";
-  if(B.souDemo==="alfa" && alfa.status==="ativo" && alfa.billingBlocked){
-    statusHtml='<div class="alert red">'+ic("alert",20)+'<span><strong>Alfa identificada · limite de crédito atingido.</strong> Novas entregas não entram no faturamento do contrato. Você pode continuar pedindo com pagamento individual, avisado claramente antes de confirmar. Somente o administrador pode negociar um novo limite ou liberar o faturamento.</span></div>';
-    btnLabel="Continuar para confirmação";
-  } else if(B.souDemo==="alfa" && alfa.status==="ativo"){
-    statusHtml='<div class="alert green">'+ic("check",20)+'<span><strong>Alfa identificada · contrato ativo.</strong> Faturamento liberado conforme o contrato (fechamento dia '+alfa.closingDay+', pagamento '+alfa.payDays+' dias depois). Limite: '+brl(creditUsed(alfa))+' usados de '+brl(alfa.creditLimit)+' · restam '+brl(creditRemaining(alfa))+'.</span></div>';
-    btnLabel="Continuar para confirmação";
-  } else if(B.souDemo==="alfa"){
-    statusHtml='<div class="alert red">'+ic("alert",20)+'<span><strong>Alfa identificada · contrato suspenso.</strong> Faturamento não liberado: a entrega é paga individualmente, como empresa sem contrato, até o administrador reativar.</span></div>';
-  } else if(B.souDemo==="vencido"){
-    statusHtml='<div class="alert red">'+ic("alert",20)+'<span><strong>Contrato vencido.</strong> Faturamento não liberado: pagamento por entrega, como já é hoje, até renovar o contrato com a administração.</span></div>';
-  } else if(B.souDemo==="suspenso"){
-    statusHtml='<div class="alert red">'+ic("alert",20)+'<span><strong>Contrato suspenso.</strong> Faturamento não liberado: pagamento por entrega, como já é hoje, até o administrador reativar.</span></div>';
-  } else if(B.souDemo==="analise"){
-    statusHtml='<div class="alert amber">'+ic("clock",20)+'<span><strong>Solicitação em análise — contrato ainda não aprovado.</strong> Faturamento não liberado: pagamento por entrega, como já é hoje. Solicitar não é aprovação automática de crédito.</span></div>';
-  } else {
-    statusHtml='<div class="alert green">'+ic("check",20)+'<span><strong>Empresa sem contrato: como já é hoje.</strong> Escolhe Econômica, Normal ou Urgente, solicita e paga por entrega. Sem faturamento e sem nenhuma mudança.</span></div>';
-  }
+  var statusHtml='<div class="alert green">'+ic("check",20)+'<span><strong>Empresa sem contrato: como já é hoje.</strong> Escolhe Econômica, Normal ou Urgente, solicita e paga por entrega. Se a sua conta tiver contrato ativo, o servidor verifica sozinho ao confirmar.</span></div>', btnLabel="Solicitar e pagar por entrega";
   return topbar("SOU EMPRESA", "p-home")
   + '<div class="pad">'
   + '<p class="sub" style="margin-top:8px">Escolha a modalidade e solicite. O preço final aparece antes de confirmar — e o sistema verifica sozinho se a sua conta tem contrato.</p>'
-  + '<div class="field"><label for="sou-demo">Identificação da empresa (demonstração)</label>'
-  + '<select id="sou-demo">'
-  + '<option value="sem"'+(B.souDemo==="sem"?" selected":"")+'>Sem contrato — pagamento por entrega</option>'
-  + '<option value="alfa"'+(B.souDemo==="alfa"?" selected":"")+'>Alfa Documentos — contrato associado à conta</option>'
-  + '<option value="vencido"'+(B.souDemo==="vencido"?" selected":"")+'>Contrato vencido</option>'
-  + '<option value="suspenso"'+(B.souDemo==="suspenso"?" selected":"")+'>Contrato suspenso</option>'
-  + '<option value="analise"'+(B.souDemo==="analise"?" selected":"")+'>Solicitação em análise (não aprovado)</option>'
-  + '</select><p class="hint">Na versão real, o administrador cadastra a empresa e o contrato aprovado, e o sistema associa o contrato à conta empresarial. Ao entrar aqui, a situação é verificada automaticamente.</p></div>'
   + statusHtml
   + '<div class="seg" role="group" aria-label="Veículo da entrega empresarial">'
   + '<button type="button" class="'+(S.empVehicle==="moto"?"on":"")+'" data-act="emp-vehicle" data-v="moto">'+ic("bike",20)+' Moto</button>'
@@ -1840,13 +1811,12 @@ SCR.company = function(){
     }).join("")
   + '<div class="field"><label for="emp-razao">Empresa no servidor de teste (razão social)</label>'
   + '<input id="emp-razao" value="'+esc((function(){try{return localStorage.getItem("st_empresa_nome")||""}catch(e){return ""}})())+'" placeholder="Ex.: Minha Empresa LTDA">'
-  + '<p class="hint">Usada para registrar a entrega empresarial de verdade no servidor de teste. A identificação acima é só demonstração visual.</p></div>'
+  + '<p class="hint">Usada para registrar a entrega empresarial no servidor de teste.</p></div>'
   + '<div class="field"><label for="emp-doc">CPF/CNPJ da empresa (opcional)</label>'
   + '<input id="emp-doc" class="mask-doc" inputmode="numeric" placeholder="00.000.000/0000-00"></div>'
   + '<div class="alert amber">'+ic("alert",20)+'<span><strong>Atenção:</strong> se a empresa não tiver contrato ativo, modalidade autorizada ou limite suficiente, esta entrega será <strong>paga individualmente</strong> (fora do contrato). O servidor confirma a forma de pagamento ao registrar — nunca conclui a entrega sozinho.</span></div>'
   + '<button type="button" class="btn" id="confirm-btn" data-act="confirm-company"'+(priceEmp(S.modality)==null?' disabled':'')+'>'+btnLabel+'</button>'
   + '<p class="hint center" id="price-note">'+priceNote("company", S.modality)+'</p>'
-  + (B.souDemo==="alfa" ? '<div style="height:10px"></div><button type="button" class="btn ghost" data-go="emp-panel">Ver painel da empresa (Alfa)</button>' : '')
   + '<p class="hint">Sem contrato, nada muda: Econômica, Normal e Urgente com pagamento por entrega. O Contrato Empresarial é uma opção adicional, ao lado.</p>'
   + '</div>';
 };
@@ -1925,8 +1895,7 @@ SCR.contract = function(){
   + '<p class="sub" style="margin-top:8px">Opção adicional ao SOU EMPRESA, que continua como está. A empresa solicita uma proposta, a administração analisa e, após aprovação e formalização, o contrato é associado à conta empresarial e o faturamento é habilitado.</p>'
   + '<div class="alert blue">'+ic("shield",20)+'<span>Solicitar contrato <strong>não é aprovação automática de crédito</strong>. Valores, fechamento, prazo de pagamento e limite são definidos individualmente no contrato de cada empresa.</span></div>'
   + (B.contractSent ? '<div class="alert green">'+ic("check",20)+'<span><strong>Solicitação de '+esc(B.contractSent)+' registrada no servidor de teste.</strong> Ela aguarda análise administrativa — solicitar não é aprovação automática de crédito.</span></div>' : '')
-  + parteContratoHtml("ct", "Contratante", "Quem contrata o serviço (a empresa ou pessoa que vai pagar).")
-  + parteContratoHtml("cd", "Contratado", "Quem presta o serviço (o VAI E VEM / responsável pela operação).")
+  + parteContratoHtml("ct", "Cadastro da empresa", "Preencha só os dados da sua empresa. O serviço é prestado pelo VAI E VEM, que designa o profissional cadastrado.")
   + '<p class="hint" style="margin-bottom:12px">Fechamento, prazo de pagamento e limite são combinados empresa por empresa, no contrato. Os dados acima vão para o servidor de teste ao enviar.</p>'
   + '<button type="button" class="btn" data-act="send-contract">Enviar solicitação de contrato</button>'
   + '<div class="sect">Como funciona depois da aprovação</div>'
@@ -1937,8 +1906,6 @@ SCR.contract = function(){
   + '<div class="kv"><span>Antes de fechar</span><strong>Demonstrativo para conferência</strong></div>'
   + '<div class="kv"><span>Fatura fechada</span><strong>Bloqueada, sem alteração retroativa</strong></div>'
   + '<div class="kv"><span>Limite de crédito</span><strong>Uso e saldo visíveis para a empresa</strong></div></div>'
-  + '<button type="button" class="btn ghost" data-go="emp-panel">Já tenho contrato — ver painel da empresa (exemplo)</button>'
-  + '<button type="button" class="linkbtn" data-go="admin">Ver análise no painel administrativo (simulação)</button>'
   + '</div>';
 };
 
@@ -2329,6 +2296,7 @@ refreshOverdue();
 /* ---------- navigation & actions ---------- */
 var reqTimerInt = null;
 function go(screen){
+  if(["emp-panel","emp-confirm","emp-demo","emp-invoice","admin"].indexOf(screen)>=0) screen="company";
   if(screen==="admin" && S.screen.indexOf("admin")!==0) S.adminBack = S.screen;
   S.screen = screen;
   clearInterval(reqTimerInt);
@@ -2643,7 +2611,7 @@ document.addEventListener("click", function(e){
       break;
     }
     case "send-contract":
-      toast("Envie a solicitação pelo servidor de teste (entre na conta no painel Teste servidor).");
+      toast("Envie o cadastro da empresa pelo botão abaixo.");
       break;
     case "category": S.proCategory=v; go(S.screen); break;
     case "doc": S.docs[v]=!S.docs[v]; go("docs"); break;
@@ -2946,9 +2914,9 @@ renderChecklist();
 go("welcome");
 </script>
 
-<button id="st-toggle" type="button" onclick="stAlternarPainel()" aria-label="Abrir ou fechar painel de teste do servidor" style="position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:10001;background:#0f766e;color:#fff;border:1px solid rgba(255,255,255,.65);border-radius:999px;padding:8px 11px;font:600 12px sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);opacity:.94">Teste servidor</button>
+<button id="st-toggle" type="button" onclick="stAlternarPainel()" aria-label="Abrir ou fechar painel de teste do servidor" style="position:fixed;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:10001;background:#0f766e;color:#fff;border:1px solid rgba(255,255,255,.65);border-radius:999px;padding:8px 11px;font:600 12px sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);opacity:.94">Administrador</button>
 <div id="servidor-teste" style="display:none;position:fixed;left:8px;right:8px;bottom:calc(54px + env(safe-area-inset-bottom,0px));z-index:10000;background:#111;color:#fff;padding:12px;font-family:sans-serif;max-height:72vh;overflow:auto;-webkit-overflow-scrolling:touch;border-radius:16px;box-shadow:0 10px 32px rgba(0,0,0,.45)">
-<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><b>VAI E VEM — teste servidor (v8 modalidades)</b><button type="button" onclick="stFecharPainel()" style="padding:7px 12px">Fechar</button></div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><b>VAI E VEM — administrador / teste (v10)</b><button type="button" onclick="stFecharPainel()" style="padding:7px 12px">Fechar</button></div>
 <div style="font-size:12px;margin-top:4px">GPS só com app aberto e você online/em serviço. Sem rastreamento em segundo plano nesta versão de teste.</div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
 <input id="st-nome" placeholder="Nome" style="flex:1;min-width:110px;padding:8px">
@@ -2979,6 +2947,30 @@ go("welcome");
 <button onclick="stChuva(false)">Desligar chuva</button>
 <button onclick="stEstadoDinamica()">Estado da dinâmica</button>
 <span id="st-chuva-estado" style="font-size:12px"></span>
+</div>
+<div style="margin-top:10px;border-top:1px solid #333;padding-top:10px">
+<b style="font-size:13px">Dinâmica por demanda (administrador)</b>
+<div style="font-size:12px;margin:4px 0">Pico só sobe com falta real de profissionais na região. Madrugada 22h–05h varia de 15% a 25% pela falta. Faixas de demanda começam em 0% até você definir. Teto 25%.</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap">
+<label style="font-size:12px">Pico % <input id="st-dyn-pico" type="number" min="0" max="25" step="0.5" style="width:64px;padding:7px"></label>
+<label style="font-size:12px">Chuva % <input id="st-dyn-chuva" type="number" min="0" max="25" step="0.5" style="width:64px;padding:7px"></label>
+<label style="font-size:12px">Teto % <input id="st-dyn-teto" type="number" min="0" max="25" step="0.5" style="width:64px;padding:7px"></label>
+<label style="font-size:12px">Raio m <input id="st-dyn-raio" type="number" min="500" max="50000" step="500" style="width:84px;padding:7px"></label>
+<label style="font-size:12px">Demanda 09–15:30 % <input id="st-dyn-d1" type="number" min="0" max="25" step="0.5" style="width:64px;padding:7px"></label>
+<label style="font-size:12px">Demanda 20–22 % <input id="st-dyn-d2" type="number" min="0" max="25" step="0.5" style="width:64px;padding:7px"></label>
+<label style="font-size:12px">Demanda 05–06 % <input id="st-dyn-d0" type="number" min="0" max="25" step="0.5" style="width:64px;padding:7px"></label>
+</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center">
+<label style="font-size:12px">Pico manhã <input id="st-dyn-pm-i" type="time" style="padding:6px">–<input id="st-dyn-pm-f" type="time" style="padding:6px"></label>
+<label style="font-size:12px">Pico tarde <input id="st-dyn-pt-i" type="time" style="padding:6px">–<input id="st-dyn-pt-f" type="time" style="padding:6px"></label>
+<label style="font-size:12px">Madrugada <input id="st-dyn-md-i" type="time" style="padding:6px">–<input id="st-dyn-md-f" type="time" style="padding:6px"></label>
+<label style="font-size:12px">Madrugada % <input id="st-dyn-md-min" type="number" min="0" max="25" step="0.5" style="width:58px;padding:7px">–<input id="st-dyn-md-max" type="number" min="0" max="25" step="0.5" style="width:58px;padding:7px"></label>
+<button onclick="stSalvarDinamica()">Salvar dinâmica</button>
+</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
+<input id="st-link-download" placeholder="Link oficial de download do app (https://...)" style="flex:1;min-width:220px;padding:8px">
+<button onclick="stSalvarLinkDownload()">Salvar link de compartilhamento</button>
+</div>
 </div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
 <button onclick="stOnline(true)">Ficar online</button>
@@ -3022,7 +3014,7 @@ const stErro=e=>{const el=document.getElementById("st-out");el.style.color="#ff6
    somente em leitura ou operacao com chave de idempotencia / idempotente
    no servidor -- nunca duplica pedido nem resgate (mesma chave). */
 const ST_RPC_SEGURO_RETRY=new Set(["meu_estado","estado_dinamica","prever_preco",
- "prever_preco_v7","listar_ofertas_profissional","acompanhamento_solicitacao",
+ "prever_preco_v7","prever_preco_v10","meu_estado_v10","minhas_solicitacoes","minha_carteira_passageiro_resumo","minha_indicacao","registrar_indicacao","listar_ofertas_profissional","acompanhamento_solicitacao",
  "listar_meus_veiculos","minha_carteira_resumo","listar_meus_resgates",
  "admin_listar_resgates","admin_listar_solicitacoes_contrato",
  "meu_contrato_solicitacao","definir_online_profissional",
@@ -3087,9 +3079,9 @@ async function stFetch(path,opts={},tentouRefresh){
 }
 function stMsgErro(e){
  const m=(e&&e.message)||(typeof e==="string"?e:"");
- const mapa={nao_autenticado:"Entre na sua conta no painel de teste para continuar.",
-  perfil_passageiro_necessario:"Crie o perfil passageiro no painel de teste primeiro.",
-  perfil_profissional_necessario:"Crie o perfil profissional no painel de teste primeiro.",
+ const mapa={nao_autenticado:"Entre na sua conta para continuar.",
+  perfil_passageiro_necessario:"Crie sua conta de passageiro primeiro.",
+  perfil_profissional_necessario:"Crie sua conta de profissional primeiro.",
   profissional_nao_aprovado:"Seu perfil profissional ainda não está aprovado.",
   profissional_offline:"Fique online antes de enviar a localização.",
   placa_invalida:"Placa inválida. Use ABC-1234 ou ABC1D23.",
@@ -3133,7 +3125,7 @@ function stMsgErro(e){
   contratante_uf_invalida:"UF do contratante inválida.",
   contratado_uf_invalida:"UF do contratado inválida.",
   contratante_cep_invalido:"CEP do contratante inválido (8 números).",
-  contratado_cep_invalido:"CEP do contratado inválido (8 números)."};
+  contratado_cep_invalido:"CEP do contratado inválido (8 números).",codigo_indicacao_invalido:"Código de indicação não encontrado. Confira ou deixe em branco.",indicacao_propria_nao_permitida:"Você não pode usar seu próprio código de indicação.",perfil_necessario:"Crie sua conta primeiro para usar indicação."};
  for(const k in mapa){ if(m.indexOf(k)>=0) return mapa[k]; }
  return "Não deu certo agora. Confira a conexão e tente de novo."+(m?" ("+m+")":"");
 }
@@ -3167,7 +3159,7 @@ async function stAuth(modo){
   const email=document.getElementById("st-email").value, password=document.getElementById("st-senha").value;
   const j=await stFetch(modo==="signup"?"/auth/v1/signup":"/auth/v1/token?grant_type=password",
     {method:"POST",body:JSON.stringify({email,password})});
-  if(j.access_token){stToken=j.access_token;localStorage.setItem("st_token",stToken);if(j.refresh_token){stRefresh=j.refresh_token;localStorage.setItem("st_refresh",stRefresh);}stOut("Conta conectada ao servidor de teste.");if(window.PREV)PREV.cache={};if(window.refreshPrices)refreshPrices();}
+  if(j.access_token){stToken=j.access_token;localStorage.setItem("st_token",stToken);if(j.refresh_token){stRefresh=j.refresh_token;localStorage.setItem("st_refresh",stRefresh);}stOut("Conta conectada ao servidor de teste.");if(window.PREV)PREV.cache={};stSincronizarConta().catch(()=>{});if(window.refreshPrices)refreshPrices();}
   else stOut("Conta criada. Confirme o e-mail se pedido e toque Entrar.");
  }catch(e){stErro(e)}
 }
@@ -3182,15 +3174,15 @@ async function stPerfil(tipo){
 }
 async function stEstado(){ try{stOut(await stRpc("meu_estado"))}catch(e){stErro(e)} }
 async function stPreco(){
- try{stOut(await stRpc("prever_preco_v7",{p_tipo:"corrida",p_veiculo:"moto",p_modalidade:null,p_distancia_m:10000,p_ida_volta:false}))}
+ try{stOut(await stRpc("prever_preco_v10",{p_tipo:"corrida",p_veiculo:"moto",p_modalidade:null,p_distancia_m:10000,p_ida_volta:false,p_retirada_lat:null,p_retirada_lng:null}))}
  catch(e){stErro(stMsgErro(e))}
 }
 /* v6: previa do preco final direto do servidor (so o final). */
 window.stLogado=()=>!!stToken;
 window.stPreverPreco=async par=>{
- const j=await stRpc("prever_preco_v7",{p_tipo:par.tipo,p_veiculo:par.veiculo,
+ const j=await stRpc("prever_preco_v10",{p_tipo:par.tipo,p_veiculo:par.veiculo,
   p_modalidade:par.modalidade,p_distancia_m:par.distancia_m,
-  p_ida_volta:!!par.ida_volta});
+  p_ida_volta:!!par.ida_volta,p_retirada_lat:par.retirada_lat,p_retirada_lng:par.retirada_lng});
  return j.preco_final_centavos;
 };
 function stMostrarChuva(j){
@@ -3200,9 +3192,13 @@ function stMostrarChuva(j){
  return txt;
 }
 async function stEstadoDinamica(){
- try{ const j=await stRpc("estado_dinamica");
-  stOut(stMostrarChuva(j)+" · pico "+j.pico_percentual+"% · chuva +"
-   +j.chuva_manual_percentual+"% · teto "+j.teto_percentual+"%");
+ try{ const j=await stRpc("estado_dinamica"); stPreencherDinamica(j);
+  const d=j.demanda||{};
+  stOut(stMostrarChuva(j)+" · pico "+j.pico_percentual+"% só com falta na região · chuva +"
+   +j.chuva_manual_percentual+"% · teto "+j.teto_percentual+"% · madrugada "
+   +(d.madrugada_minimo_percentual??15)+"% a "+(d.madrugada_maximo_percentual??25)
+   +"% · demanda 09–15:30 "+(d.demanda_09_1530_percentual??0)
+   +"% · 20–22h "+(d.demanda_20_22_percentual??0)+"% · raio "+(d.raio_m??5000)+" m");
  }catch(e){ stErro(stMsgErro(e)); }
 }
 async function stChuva(ativa){
@@ -3213,6 +3209,41 @@ async function stChuva(ativa){
   if(window.PREV) PREV.cache={};
   if(window.refreshPrices) refreshPrices();
  }catch(e){ stErro(stMsgErro(e)); }
+}
+function stPreencherDinamica(j){
+ const d=j.demanda||{}; const set=(id,v)=>{const e=document.getElementById(id);if(e&&v!=null)e.value=v;};
+ set("st-dyn-pico",j.pico_percentual);set("st-dyn-chuva",j.chuva_manual_percentual);
+ set("st-dyn-teto",j.teto_percentual);set("st-dyn-raio",d.raio_m);
+ set("st-dyn-d1",d.demanda_09_1530_percentual);set("st-dyn-d2",d.demanda_20_22_percentual);
+ set("st-dyn-d0",d.demanda_05_06_percentual);
+ set("st-dyn-pm-i",d.pico_manha_inicio);set("st-dyn-pm-f",d.pico_manha_fim);
+ set("st-dyn-pt-i",d.pico_tarde_inicio);set("st-dyn-pt-f",d.pico_tarde_fim);
+ set("st-dyn-md-i",d.madrugada_inicio);set("st-dyn-md-f",d.madrugada_fim);
+ set("st-dyn-md-min",d.madrugada_minimo_percentual);set("st-dyn-md-max",d.madrugada_maximo_percentual);
+}
+async function stSalvarDinamica(){
+ const num=id=>{const e=document.getElementById(id);const v=e?parseFloat(e.value):NaN;return isNaN(v)?null:v;};
+ const val=id=>{const e=document.getElementById(id);return e&&e.value?e.value:null;};
+ const cfg={pico_percentual:num("st-dyn-pico"),chuva_manual_percentual:num("st-dyn-chuva"),
+  teto_percentual:num("st-dyn-teto"),demanda:{raio_m:num("st-dyn-raio"),
+  demanda_09_1530_percentual:num("st-dyn-d1"),demanda_20_22_percentual:num("st-dyn-d2"),
+  demanda_05_06_percentual:num("st-dyn-d0"),pico_manha_inicio:val("st-dyn-pm-i"),
+  pico_manha_fim:val("st-dyn-pm-f"),pico_tarde_inicio:val("st-dyn-pt-i"),
+  pico_tarde_fim:val("st-dyn-pt-f"),madrugada_inicio:val("st-dyn-md-i"),
+  madrugada_fim:val("st-dyn-md-f"),madrugada_minimo_percentual:num("st-dyn-md-min"),
+  madrugada_maximo_percentual:num("st-dyn-md-max")}};
+ Object.keys(cfg).forEach(k=>{if(cfg[k]==null)delete cfg[k];});
+ Object.keys(cfg.demanda).forEach(k=>{if(cfg.demanda[k]==null)delete cfg.demanda[k];});
+ try{const j=await stRpc("atualizar_config_dinamica",{p_config:cfg});
+  stOut("Dinâmica salva (versão "+j.dinamica_versao+"). Próximas prévias já usam as novas regras.");
+  if(window.PREV)PREV.cache={}; if(window.refreshPrices)refreshPrices(); stEstadoDinamica();
+ }catch(e){stErro(stMsgErro(e));}
+}
+async function stSalvarLinkDownload(){
+ try{const link=document.getElementById("st-link-download").value.trim();
+  const j=await stRpc("admin_definir_link_download",{p_link:link||null});
+  stOut(j.link_download?"Link de compartilhamento salvo.":"Link removido; compartilhamento usa só o código.");
+ }catch(e){stErro(stMsgErro(e));}
 }
 async function stOnline(on){
  try{
@@ -3253,7 +3284,7 @@ async function stCriarSolicitacao(){
  try{
   const km=parseFloat(String(document.getElementById("st-km").value).replace(",","."));
   if(!(km>0)){stErro("Informe os km de teste.");return;}
-  const j=await stRpc("criar_solicitacao_v7",{p_tipo:"corrida",p_veiculo:"moto",p_modalidade:null,
+  const j=await stRpc("criar_solicitacao_v10",{p_tipo:"corrida",p_veiculo:"moto",p_modalidade:null,
    p_origem_texto:document.getElementById("st-origem").value,
    p_destino_texto:document.getElementById("st-destino").value,
    p_origem_lat:-23.4538,p_origem_lng:-46.5333,p_destino_lat:-23.4356,p_destino_lng:-46.4731,
@@ -3387,7 +3418,7 @@ async function stGuardPreco(flow){
     : window.priceEmp(window.S.modality);
   if(exibido==null){
     if(window.toast) toast(!stToken
-      ? "Entre na sua conta no painel de teste para ver o preço final e confirmar."
+      ? "Entre na sua conta para ver o preço final e confirmar."
       : "Calculando preço final… aguarde o valor do servidor para confirmar.");
     if(window.refreshPrices) refreshPrices();
     return null;
@@ -3420,7 +3451,7 @@ async function stConfirmarNoServidor(flow){
     if(window.toast) toast("A rota ainda não foi calculada — sem rota real, não confirmo nem invento preço.");
     return;
   }
-  if(!stToken){ stAbrirPainel("Entre na conta para confirmar no servidor de teste."); return; }
+  if(!stToken){ if(window.toast)toast("Entre na sua conta para confirmar."); if(window.go)go("login"); return; }
   try{
     const precoGuard = await stGuardPreco(flow);
     if(precoGuard==null) return;
@@ -3429,7 +3460,7 @@ async function stConfirmarNoServidor(flow){
     const paradas = stParadasDoFlow(flow);
     const assinatura=[flow,window.S.vehicle,Math.round(F.route.km*1000),
       F.originText,paradas.map(p=>p.endereco_texto).join(">"),idaVolta].join("|");
-    const j=await stRpc("criar_solicitacao_v7",{
+    const j=await stRpc("criar_solicitacao_v10",{
       p_tipo:flow==="ride"?"corrida":"entrega_pf", p_veiculo:window.S.vehicle, p_modalidade:null,
       p_origem_texto:F.originText, p_destino_texto:F.destText,
       p_origem_lat:F.originPt.lat, p_origem_lng:F.originPt.lng,
@@ -3482,7 +3513,7 @@ async function stConfirmarEmpresa(){
     if(window.toast) toast("A rota ainda não foi calculada — sem rota real, não confirmo nem invento preço.");
     return;
   }
-  if(!stToken){ stAbrirPainel("Entre na conta para confirmar no servidor de teste."); return; }
+  if(!stToken){ if(window.toast)toast("Entre na sua conta para confirmar."); if(window.go)go("login"); return; }
   try{
     const precoGuard = await stGuardPreco("company");
     if(precoGuard==null) return;
@@ -3496,7 +3527,7 @@ async function stConfirmarEmpresa(){
     const assinatura=["company",window.S.modality,window.S.empVehicle,
       Math.round(F.route.km*1000),F.originText,
       paradas.map(p=>p.endereco_texto).join(">"),idaVolta,empresaId].join("|");
-    const j=await stRpc("criar_solicitacao_empresa_v7",{
+    const j=await stRpc("criar_solicitacao_empresa_v10",{
       p_modalidade:window.S.modality, p_veiculo:window.S.empVehicle,
       p_origem_texto:F.originText, p_destino_texto:F.destText,
       p_origem_lat:F.originPt.lat, p_origem_lng:F.originPt.lng,
@@ -3668,7 +3699,7 @@ async function stMoverParada(idx,delta){
   }catch(e){ if(window.toast) toast(stMsgErro(e)); stRenderServico(); }
 }
 async function stOnlineIntegrado(on){
-  if(!stToken){ stAbrirPainel("Entre na conta para ficar online no servidor de teste."); return; }
+  if(!stToken){ if(window.toast)toast("Entre na sua conta de profissional para ficar online."); if(window.go)go("login"); return; }
   try{
     await stRpc("definir_online_profissional",{p_online:on});
     window.S.online=on; if(!on) window.S.request=null;
@@ -3698,7 +3729,7 @@ async function stCarregarCarteira(){
   const box=document.getElementById("st-wallet-card"); if(!box) return;
   if(!stToken){
     box.innerHTML="<div class='card'><strong>Carteira do servidor de teste</strong>"
-      +"<p class='hint'>Entre na sua conta no painel de teste para ver saldo, pendente e disponível de verdade.</p></div>";
+      +"<p class='hint'>Entre na sua conta para ver saldo, pendente e disponível.</p></div>";
     return;
   }
   try{
@@ -3760,8 +3791,8 @@ async function stAdminContratos(){
     const j=await stRpc("admin_listar_solicitacoes_contrato");
     if(!j.solicitacoes_contrato.length){ stOut("Nenhuma solicitação de contrato no servidor de teste."); return; }
     stOut(j.solicitacoes_contrato.map(x=>
-      "• "+(x.contratante?x.contratante.nome:"?")+" × "+(x.contratado?x.contratado.nome:"?")
-      +" · "+x.situacao+" · volume: "+(x.volume_estimado||"-")).join("\n"));
+      "• Empresa: "+(x.contratante?x.contratante.nome:"?")
+      +" · "+x.situacao).join("\n"));
   }catch(e){ stErro(stMsgErro(e)); }
 }
 /* ===== v7: solicitacao de contrato completa (contratante/contratado) ===== */
@@ -3819,9 +3850,9 @@ function stLerParte(pfx,rotulo){
   return {parte,erros};
 }
 async function stEnviarContrato(){
-  if(!stToken){ stAbrirPainel("Entre na conta para enviar a solicitação de contrato ao servidor de teste."); return; }
-  const a=stLerParte("ct","contratante"), b=stLerParte("cd","contratado");
-  const erros=a.erros.concat(b.erros);
+  if(!stToken){ if(window.toast)toast("Entre na sua conta para enviar o cadastro da empresa."); if(window.go)go("login"); return; }
+  const a=stLerParte("ct","empresa");
+  const erros=a.erros;
   if(erros.length){
     if(window.toast) toast(erros[0][1]);
     const el=document.getElementById(erros[0][0]); if(el) el.focus();
@@ -3830,10 +3861,8 @@ async function stEnviarContrato(){
   try{
     if(window.toast) toast("Enviando solicitação de contrato…");
     const empresaId=await stGarantirEmpresa();
-    const j=await stRpc("registrar_solicitacao_contrato_v7",{
-      p_contratante:a.parte,p_contratado:b.parte,
-      p_necessidades:null,
-      p_volume_estimado:null,p_empresa_id:empresaId});
+    const j=await stRpc("registrar_solicitacao_contrato_v10",{
+      p_contratante:a.parte,p_empresa_id:empresaId});
     if(window.B) B.contractSent=a.parte.nome;
     if(window.mark) mark("contrato");
     window.go("contract");
@@ -3927,11 +3956,337 @@ document.addEventListener("click",function(e){
       const inp=document.getElementById("st-resgate-valor"); if(inp) inp.focus(); }
     if(window.toast) toast("Resgate de verdade é no cartão da carteira do servidor de teste, acima.");
   }else if(act==="toast-vehicle"){
-    e.preventDefault(); e.stopPropagation(); stAbrirPainel("Cadastre sua placa aqui: tipo, placa, modelo, cor e ano.");
-    const f=document.getElementById("st-veic-placa"); if(f) f.focus();
-    stListarVeiculos();
+    e.preventDefault(); e.stopPropagation();
+    stInjetarVeiculoNormal();
+    const card=document.getElementById("st-vehicle-card");
+    if(card)card.scrollIntoView({behavior:"smooth",block:"start"});
+    const f=document.getElementById("stn-veic-placa"); if(f) f.focus();
   }
 },true);
+
+/* ===== v10: conta normal no servidor, sem demo, sem painel p/ cliente ===== */
+let stEstadoAtual=null, stIndicacaoAtual=null;
+function stSalvarSessao(j){
+ if(j&&j.access_token){stToken=j.access_token;localStorage.setItem("st_token",stToken);}
+ if(j&&j.refresh_token){stRefresh=j.refresh_token;localStorage.setItem("st_refresh",stRefresh);}
+ if(window.PREV)PREV.cache={};
+}
+function stLimparSessaoLocal(){
+ stToken="";stRefresh="";stEstadoAtual=null;stIndicacaoAtual=null;
+ try{localStorage.removeItem("st_token");localStorage.removeItem("st_refresh");
+  localStorage.removeItem("st_solicitacao_id");localStorage.removeItem("st_empresa_id");
+  localStorage.removeItem("st_empresa_nome");}catch(e){}
+ stSolicitacaoId="";
+ const t=document.getElementById("st-toggle"); if(t)t.style.display="none";
+ stFecharPainel();
+ if(window.S){S.user={name:"",email:"",whats:""};S.hasPassenger=false;S.hasPro=false;
+  S.linked=false;S.proStatus="none";S.online=false;S.request=null;S.ehAdmin=false;
+  S.ordersP=[];S.ordersPro=[];S.movP=[];S.movPro=[];S.walletP=0;S.walletPro=0;S.walletProPending=0;}
+ if(window.PREV)PREV.cache={};
+}
+function stSituacaoPedidoTexto(s){
+ return {criada:"Aguardando",ofertada:"Procurando profissional",aceita:"Aceita",
+  a_caminho_retirada:"Profissional a caminho",chegou_retirada:"Profissional chegou",
+  em_andamento:"Em andamento",concluida:"Concluída",cancelada_solicitante:"Cancelada",
+  cancelada_profissional:"Cancelada",expirada_sem_aceite:"Sem aceite"}[s]||s;
+}
+async function stCarregarPedidos(){
+ try{
+  const j=await stRpc("minhas_solicitacoes");
+  const lista=(j.solicitacoes||[]).map(x=>({
+   icon:x.tipo==="corrida"?(x.veiculo==="moto"?"bike":"car"):"pkg",
+   t:(x.tipo==="corrida"?"Corrida de "+x.veiculo:x.tipo==="entrega_empresarial"?"Entrega empresarial":"Entrega")
+     +(x.ida_volta?" (ida e volta)":""),
+   d:x.origem_texto+" → "+x.destino_texto+" · "+stSituacaoPedidoTexto(x.situacao),
+   v:x.preco_final_centavos/100, st:stSituacaoPedidoTexto(x.situacao),
+   cls:x.situacao==="concluida"?"green":(x.situacao.indexOf("cancelada")===0?"red":"amber"),
+   souProfissional:!!x.sou_profissional, solicitacaoId:x.solicitacao_id}));
+  if(window.S){
+   S.ordersP=lista.filter(x=>!x.souProfissional);
+   S.ordersPro=lista.filter(x=>x.souProfissional);
+  }
+ }catch(e){/* mantem tela; erro aparece ao pedir */}
+}
+async function stSincronizarConta(irParaInicio){
+ if(!stToken){const t=document.getElementById("st-toggle");if(t)t.style.display="none";return null;}
+ const j=await stRpc("meu_estado_v10");
+ stEstadoAtual=j;
+ if(window.S){
+  S.user={name:j.nome||"",email:j.email||"",whats:j.whatsapp||""};
+  S.hasPassenger=!!j.perfil_passageiro_id;
+  S.hasPro=!!j.perfil_profissional_id;
+  S.linked=S.hasPassenger&&S.hasPro;
+  S.proStatus=!S.hasPro?"none":j.situacao_profissional==="aprovado"?"approved"
+    :j.situacao_profissional==="em_analise"?"pending":"rejected";
+  S.online=!!j.online; S.ehAdmin=!!j.eh_admin;
+  if(j.categoria_profissional)S.proCategory=j.categoria_profissional==="motorista"?"carro":"moto";
+  if(j.empresa_nome){try{localStorage.setItem("st_empresa_nome",j.empresa_nome);
+    if(j.empresa_id)localStorage.setItem("st_empresa_id",j.empresa_id);}catch(e){}}
+ }
+ const t=document.getElementById("st-toggle");
+ if(t)t.style.display=j.eh_admin?"":"none";
+ if(!j.eh_admin)stFecharPainel();
+ await stCarregarPedidos();
+ if(irParaInicio&&window.go){
+  if(S.hasPassenger){S.env="passageiro";go("p-home");}
+  else if(S.hasPro&&S.proStatus==="approved"){S.env="profissional";go("r-home");}
+  else if(S.hasPro){S.env="profissional";go("analysis");}
+ }
+ if(window.refreshPrices)refreshPrices();
+ return j;
+}
+function stPendenteSalvar(dados){
+ try{localStorage.setItem("st_cadastro_pendente",JSON.stringify(dados));}catch(e){}
+}
+function stPendenteLer(){
+ try{return JSON.parse(localStorage.getItem("st_cadastro_pendente")||"null");}catch(e){return null;}
+}
+async function stRegistrarIndicacaoSeHouver(codigo){
+ const cod=String(codigo||"").trim();
+ if(!cod)return;
+ try{await stRpc("registrar_indicacao",{p_codigo:cod});
+  if(window.toast)toast("Indicação registrada. O benefício ainda será definido.");
+ }catch(e){if(window.toast)toast(stMsgErro(e));}
+}
+async function stCriarContaPassageiro(){
+ const nome=(document.getElementById("sp-name")||{}).value||"";
+ const email=((document.getElementById("sp-email")||{}).value||"").trim();
+ const whats=((document.getElementById("sp-whats")||{}).value||"").trim();
+ const senha=(document.getElementById("sp-pass")||{}).value||"";
+ const ref=((document.getElementById("sp-ref")||{}).value||"").trim();
+ if(!nome.trim()||!email||senha.length<6){
+  if(window.toast)toast("Informe nome, e-mail e uma senha com pelo menos 6 caracteres.");return;}
+ try{
+  if(window.toast)toast("Criando sua conta…");
+  const j=await stFetch("/auth/v1/signup",{method:"POST",
+   body:JSON.stringify({email:email,password:senha})});
+  stPendenteSalvar({tipo:"passageiro",nome:nome.trim(),email:email,whats:whats,ref:ref});
+  if(!j.access_token){
+   if(window.S){S.user={name:nome.trim(),email:email,whats:whats};S.loginType="passageiro";}
+   if(window.go)go("login");
+   if(window.toast)toast("Conta criada. Confirme o e-mail se for pedido e depois toque Entrar.");
+   return;
+  }
+  stSalvarSessao(j);
+  await stRpc("criar_perfil_passageiro",{p_nome:nome.trim()});
+  await stRegistrarIndicacaoSeHouver(ref);
+  try{localStorage.removeItem("st_cadastro_pendente");}catch(e){}
+  await stSincronizarConta(false);
+  if(window.S){S.env="passageiro";if(whats)S.user.whats=whats;}
+  if(window.go)go("p-home");
+  if(window.toast)toast("Conta de passageiro criada. Bem-vindo ao VAI E VEM!");
+ }catch(e){if(window.toast)toast(stMsgErro(e));}
+}
+async function stCriarContaProfissional(){
+ const nome=(document.getElementById("sr-name")||{}).value||"";
+ const whats=((document.getElementById("sr-whats")||{}).value||"").trim();
+ const email=((document.getElementById("sr-email")||{}).value||"").trim();
+ const senha=(document.getElementById("sr-pass")||{}).value||"";
+ const ref=((document.getElementById("sr-ref")||{}).value||"").trim();
+ const categoria=window.S&&S.proCategory==="carro"?"motorista":"motoboy";
+ if(!nome.trim()||whats.replace(/\D/g,"").length<10||!email||senha.length<6){
+  if(window.toast)toast("Informe nome, WhatsApp, e-mail de acesso e senha com pelo menos 6 caracteres.");return;}
+ try{
+  if(window.toast)toast("Criando sua conta profissional…");
+  let j;
+  if(stToken){j={access_token:stToken};}
+  else{
+   j=await stFetch("/auth/v1/signup",{method:"POST",
+    body:JSON.stringify({email:email,password:senha})});
+  }
+  stPendenteSalvar({tipo:"profissional",nome:nome.trim(),email:email,whats:whats,ref:ref,categoria:categoria});
+  if(!j.access_token){
+   if(window.S){S.user={name:nome.trim(),email:email,whats:whats};S.loginType="profissional";}
+   if(window.go)go("login");
+   if(window.toast)toast("Conta criada. Confirme o e-mail se for pedido e depois toque Entrar.");
+   return;
+  }
+  stSalvarSessao(j);
+  await stRpc("criar_perfil_profissional",
+   {p_nome:nome.trim(),p_whatsapp:whats,p_categoria:categoria});
+  await stRegistrarIndicacaoSeHouver(ref);
+  try{localStorage.removeItem("st_cadastro_pendente");}catch(e){}
+  await stSincronizarConta(false);
+  if(window.S){S.env="profissional";S.proEntry="direct";}
+  if(window.go)go("pro-form");
+  if(window.toast)toast("Conta profissional criada. Complete veículo e documentos para análise.");
+ }catch(e){if(window.toast)toast(stMsgErro(e));}
+}
+async function stEntrarNormal(){
+ const tipo=window.S?S.loginType:"passageiro";
+ const email=((document.getElementById("li-email")||{}).value||"").trim();
+ const senha=(document.getElementById("li-pass")||{}).value||"";
+ const nomeTela=((document.getElementById("li-name")||{}).value||"").trim();
+ if(!email||!senha){if(window.toast)toast("Informe e-mail e senha.");return;}
+ try{
+  if(window.toast)toast("Entrando…");
+  const j=await stFetch("/auth/v1/token?grant_type=password",{method:"POST",
+   body:JSON.stringify({email:email,password:senha})});
+  stSalvarSessao(j);
+  let estado=await stRpc("meu_estado_v10");
+  const pend=stPendenteLer();
+  if(!estado.pessoa_id||(tipo==="passageiro"&&!estado.perfil_passageiro_id)
+     ||(tipo==="profissional"&&!estado.perfil_profissional_id)){
+   const nome=nomeTela||(pend&&pend.nome)||"";
+   if(!nome){
+    if(window.toast)toast("Primeiro acesso: informe seu nome completo no campo abaixo e toque Entrar de novo.");
+    const el=document.getElementById("li-name");if(el)el.focus();return;
+   }
+   if(tipo==="profissional"){
+    const whats=(pend&&pend.whats)||"";
+    if(whats.replace(/\D/g,"").length<10){
+     if(window.toast)toast("Complete o cadastro profissional com seu WhatsApp.");
+     if(window.S){S.user={name:nome,email:email,whats:""};}
+     if(window.go)go("signup-pro");return;
+    }
+    await stRpc("criar_perfil_profissional",{p_nome:nome,p_whatsapp:whats,
+     p_categoria:(pend&&pend.categoria)||"motoboy"});
+   }else{
+    await stRpc("criar_perfil_passageiro",{p_nome:nome});
+   }
+   if(pend&&pend.ref)await stRegistrarIndicacaoSeHouver(pend.ref);
+   try{localStorage.removeItem("st_cadastro_pendente");}catch(e){}
+  }
+  estado=await stSincronizarConta(false);
+  if(tipo==="profissional"){
+   if(!estado.perfil_profissional_id){
+    if(window.toast)toast("Esta conta ainda não tem perfil profissional. Complete o cadastro.");
+    if(window.go)go("signup-pro");return;
+   }
+   if(window.S)S.env="profissional";
+   if(window.go)go(S.proStatus==="approved"?"r-home":"analysis");
+  }else{
+   if(window.S)S.env="passageiro";
+   if(window.go)go("p-home");
+  }
+  if(window.toast)toast("Bem-vindo ao VAI E VEM!");
+ }catch(e){if(window.toast)toast(stMsgErro(e));}
+}
+async function stSairNormal(){
+ try{if(stToken)await stFetch("/auth/v1/logout",{method:"POST",body:"{}"});}catch(e){}
+ stLimparSessaoLocal();
+ if(window.S){S.env="passageiro";}
+ if(window.go)go("welcome");
+ if(window.toast)toast("Você saiu da conta.");
+}
+async function stCarregarIndicacao(){
+ const box=document.getElementById("st-referral-card");
+ if(!box||box.dataset.stLoaded)return;
+ box.dataset.stLoaded="1";
+ if(!stToken){box.innerHTML="";return;}
+ try{
+  const j=await stRpc("minha_indicacao"); stIndicacaoAtual=j;
+  box.innerHTML="<div class='card'><strong style='font-size:15px'>Indique e compartilhe o app</strong>"
+   +"<p class='hint'>Seu código de indicação</p>"
+   +"<div class='bigprice' style='letter-spacing:.08em'>"+stEsc(j.codigo)+"</div>"
+   +"<p class='hint'>"+(j.indicados_qtd?j.indicados_qtd+" pessoa(s) entraram com seu código. ":"")
+   +"Benefício para quem indica e quem entra ainda será definido.</p>"
+   +"<div class='row'><button type='button' class='btn small' data-st-share='1'>Compartilhar o app</button>"
+   +"<button type='button' class='btn ghost small' data-st-copy-ref='1'>Copiar código</button></div></div>";
+ }catch(e){box.innerHTML="";}
+}
+async function stCompartilharApp(){
+ let j=stIndicacaoAtual;
+ if(!j){try{j=await stRpc("minha_indicacao");stIndicacaoAtual=j;}catch(e){}}
+ const texto=j?j.texto_compartilhar:"Conheça o VAI E VEM: corridas e entregas do seu jeito.";
+ try{
+  if(navigator.share){await navigator.share({title:"VAI E VEM",text:texto,
+    url:j&&j.link_download?j.link_download:undefined});return;}
+ }catch(e){if(e&&e.name==="AbortError")return;}
+ window.open("https://wa.me/?text="+encodeURIComponent(texto),"_blank");
+}
+async function stCopiarCodigoIndicacao(){
+ const cod=stIndicacaoAtual?stIndicacaoAtual.codigo:"";
+ if(!cod)return;
+ try{await navigator.clipboard.writeText(cod);
+  if(window.toast)toast("Código "+cod+" copiado.");
+ }catch(e){if(window.toast)toast("Seu código é "+cod);}
+}
+async function stCarregarCarteiraPassageiro(){
+ const box=document.getElementById("st-pwallet-card");
+ if(!box||box.dataset.stLoaded||!stToken)return;
+ box.dataset.stLoaded="1";
+ try{
+  const j=await stRpc("minha_carteira_passageiro_resumo");
+  if(window.S){S.walletP=j.saldo_centavos/100;
+   S.movP=(j.movimentacoes||[]).map(m=>({t:m.descricao||m.tipo,
+    d:new Date(m.criado_em).toLocaleDateString("pt-BR"),
+    v:m.valor_centavos/100,plus:m.tipo!=="debito"}));}
+  if(window.S&&S.screen==="p-wallet"&&window.go)go("p-wallet");
+ }catch(e){}
+}
+async function stSalvarVeiculoNormal(){
+ const tipo=(document.getElementById("stn-veic-tipo")||{}).value||"moto";
+ const placa=(document.getElementById("stn-veic-placa")||{}).value||"";
+ const modelo=(document.getElementById("stn-veic-modelo")||{}).value||null;
+ const cor=(document.getElementById("stn-veic-cor")||{}).value||null;
+ const ano=parseInt((document.getElementById("stn-veic-ano")||{}).value,10);
+ try{
+  const j=await stRpc("cadastrar_veiculo",{p_tipo:tipo,p_placa:placa,
+   p_modelo:modelo,p_cor:cor,p_ano:isNaN(ano)?null:ano,p_tornar_padrao:true});
+  if(window.toast)toast("Veículo "+j.placa+" salvo. O cliente vê seu nome e a placa.");
+ }catch(e){if(window.toast)toast(stMsgErro(e));}
+}
+function stInjetarVeiculoNormal(){
+ if(!window.S||S.screen!=="r-profile"||document.getElementById("st-vehicle-card"))return;
+ const pad=document.querySelector(".pad");if(!pad)return;
+ const box=document.createElement("div");box.id="st-vehicle-card";box.className="card";
+ box.innerHTML="<strong style='font-size:15px'>Dados do veículo</strong>"
+  +"<p class='hint'>O cliente vê só seu nome e a placa para confirmar.</p>"
+  +"<div class='field'><label for='stn-veic-tipo'>Tipo</label><select id='stn-veic-tipo'>"
+  +"<option value='moto'>Moto</option><option value='carro'>Carro</option></select></div>"
+  +"<div class='field'><label for='stn-veic-placa'>Placa</label>"
+  +"<input id='stn-veic-placa' maxlength='8' placeholder='ABC-1234 ou ABC1D23'></div>"
+  +"<div class='row'><div class='field'><label for='stn-veic-modelo'>Modelo</label><input id='stn-veic-modelo'></div>"
+  +"<div class='field'><label for='stn-veic-cor'>Cor</label><input id='stn-veic-cor'></div>"
+  +"<div class='field'><label for='stn-veic-ano'>Ano</label><input id='stn-veic-ano' inputmode='numeric' maxlength='4'></div></div>"
+  +"<button type='button' class='btn small' data-st-vehicle-save='1'>Salvar veículo</button>";
+ pad.appendChild(box);
+}
+setInterval(function(){
+ if(window.S&&(S.screen==="p-profile"||S.screen==="r-profile")){
+  if(S.screen==="r-profile"&&!document.getElementById("st-referral-card")){
+   const pad=document.querySelector(".pad");
+   if(pad){const d=document.createElement("div");d.id="st-referral-card";pad.appendChild(d);}
+  }
+  stCarregarIndicacao(); stInjetarVeiculoNormal();
+ }
+ if(window.S&&S.screen==="p-wallet")stCarregarCarteiraPassageiro();
+},900);
+document.addEventListener("click",function(e){
+ if(e.target.closest("[data-st-share]")){e.preventDefault();e.stopPropagation();stCompartilharApp();return;}
+ if(e.target.closest("[data-st-copy-ref]")){e.preventDefault();e.stopPropagation();stCopiarCodigoIndicacao();return;}
+ if(e.target.closest("[data-st-vehicle-save]")){e.preventDefault();e.stopPropagation();stSalvarVeiculoNormal();return;}
+ const btn=e.target.closest("[data-act]");if(!btn)return;
+ const act=btn.getAttribute("data-act");
+ if(act==="create-passenger"){e.preventDefault();e.stopPropagation();stCriarContaPassageiro();}
+ else if(act==="create-pro"){e.preventDefault();e.stopPropagation();stCriarContaProfissional();}
+ else if(act==="enter"){e.preventDefault();e.stopPropagation();stEntrarNormal();}
+ else if(act==="logout"){e.preventDefault();e.stopPropagation();stSairNormal();}
+ else if(act==="submit-pro"){
+  e.preventDefault();e.stopPropagation();
+  const placa=(document.getElementById("pf-plate")||{}).value;
+  if(placa&&placa.trim()){
+   const modelo=(document.getElementById("pf-model")||{}).value||null;
+   const cor=(document.getElementById("pf-color")||{}).value||null;
+   const ano=parseInt((document.getElementById("pf-year")||{}).value,10);
+   stRpc("cadastrar_veiculo",{p_tipo:window.S&&S.proCategory==="carro"?"carro":"moto",
+    p_placa:placa,p_modelo:modelo,p_cor:cor,p_ano:isNaN(ano)?null:ano,p_tornar_padrao:true})
+    .catch(err=>{if(window.toast)toast(stMsgErro(err));});
+  }
+  if(window.S){S.hasPro=true;if(S.proStatus==="none")S.proStatus="pending";}
+  if(window.go)go("analysis");
+  if(window.toast)toast("Cadastro enviado para análise administrativa.");
+ }
+},true);
+/* sessao existente: entra na propria conta; sem sessao, tela inicial limpa */
+(function(){
+ const t=document.getElementById("st-toggle");
+ if(t)t.style.display="none";
+ if(stToken){
+  stSincronizarConta(true).catch(function(){stLimparSessaoLocal();if(window.go)go("welcome");});
+ }
+})();
 
 window.addEventListener("error",e=>{
  const el=document.getElementById("st-out");
