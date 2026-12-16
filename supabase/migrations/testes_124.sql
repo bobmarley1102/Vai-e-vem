@@ -8,7 +8,7 @@ declare
   v_12 timestamptz; v_19 timestamptz; v_r jsonb;
   procedure_dummy int;
 begin
-  v_12 := (v_dia + time '12:00') at time zone 'America/Sao_Paulo';
+  v_12 := (v_dia + time '16:00') at time zone 'America/Sao_Paulo';
   v_19 := (v_dia + time '19:00') at time zone 'America/Sao_Paulo';
 
   -- moto 11379 m, sem ida e volta, sem dinamica
@@ -46,10 +46,10 @@ begin
   v_r := public.calcular_preco_v7_em('entrega_empresarial','moto','urgente',11379,0,v_19,false,true,true);
   if (v_r->>'preco_final_centavos')::bigint <> 3983 then raise exception 'urgente negociado % esperado 3983', v_r; end if;
 
-  -- fidelidade empresarial NAO aplicada (100 pedidos = mesmo preco)
+  -- v11: fidelidade empresarial aplicada 0/5/8 teto 8 (100 pedidos = 8%)
   v_r := public.calcular_preco_v7_em('entrega_empresarial','moto','normal',11379,100,v_12,false,false,false);
-  if (v_r->>'preco_final_centavos')::bigint <> 3186 then raise exception 'fidelidade empresarial % esperado 3186', v_r; end if;
-  if (v_r->>'fidelidade_desconto_centavos')::bigint <> 0 then raise exception 'desconto empresarial % esperado 0', v_r; end if;
+  if (v_r->>'preco_final_centavos')::bigint <> 2931 then raise exception 'fidelidade empresarial v11 % esperado 2931', v_r; end if;
+  if (v_r->>'fidelidade_desconto_centavos')::bigint <> 255 then raise exception 'desconto empresarial v11 % esperado 255', v_r; end if;
 
   -- minimo empresarial 800 sem/com ida e volta
   v_r := public.calcular_preco_v7_em('entrega_empresarial','moto','economica',1000,0,v_12,false,false,false);
@@ -61,6 +61,6 @@ begin
   v_r := public.calcular_preco_v7_em('entrega_pf','moto',null,10000,0,v_12,true,false,false);
   if (v_r->>'preco_final_centavos')::bigint <> 3600 then raise exception 'pf iv % esperado 3600', v_r; end if;
 
-  raise notice '124 ok: modalidades diferem sem/com ida e volta, teto, negociado, minimo, fidelidade empresarial fora';
+  raise notice '124 ok: modalidades diferem sem/com ida e volta, teto, negociado, minimo, fidelidade empresarial v11';
 end $$;
 rollback;

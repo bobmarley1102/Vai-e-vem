@@ -40,12 +40,12 @@ begin
     -23.4538,-46.5333,1,0);
   if (v_r->>'dinamica_percentual')::numeric <> 25 then
     raise exception 'pico+chuva teto %',v_r; end if;
-  -- faixa demanda percentual padrao 0 (pendente Carlos), mesmo com falta
+  -- ATUALIZADO na v11 (126): faixa 09-11:30 ate 10% com falta total
   v_r := public.calcular_preco_v10_em('corrida','moto',null,10000,0,
     ((v_dia+time '10:00') at time zone 'America/Sao_Paulo'),false,false,false,
     -23.4538,-46.5333,0,5);
-  if (v_r->>'dinamica_percentual')::numeric <> 0 then
-    raise exception 'demanda padrao zero %',v_r; end if;
+  if (v_r->>'dinamica_percentual')::numeric <> 10 then
+    raise exception 'demanda v11 09-1130 %',v_r; end if;
   -- empresarial modalidades v8 preservadas (sem dinamica 12h, online sobrando)
   v_r := public.calcular_preco_v10_em('entrega_empresarial','moto','economica',11379,0,
     ((v_dia+time '12:00') at time zone 'America/Sao_Paulo'),false,false,false,
@@ -74,11 +74,11 @@ begin
   -- indicacao: A gera codigo, B registra, repetido idempotente, beneficio pendente
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_a_auth,'role','authenticated')::text,true);
   v_r := public.minha_indicacao(); v_codigo := v_r->>'codigo';
-  if v_codigo is null or (v_r->>'beneficio_definido')::boolean then
-    raise exception 'minha_indicacao %',v_r; end if;
+  if v_codigo is null or not (v_r->>'beneficio_definido')::boolean then
+    raise exception 'minha_indicacao v11 %',v_r; end if;
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_b_auth,'role','authenticated')::text,true);
   v_r := public.registrar_indicacao(v_codigo);
-  if not (v_r->>'registrada')::boolean or v_r->>'situacao' <> 'registrada_beneficio_a_definir' then
+  if not (v_r->>'registrada')::boolean or v_r->>'situacao' <> 'registrada' then
     raise exception 'registrar_indicacao %',v_r; end if;
   v_r := public.registrar_indicacao(v_codigo);
   if not (v_r->>'repetida')::boolean then raise exception 'indicacao repetida %',v_r; end if;
@@ -89,7 +89,7 @@ begin
   exception when others then
     if sqlerrm not like '%indicacao_propria%' then raise; end if;
   end;
-  raise notice 'indicacao ok, codigo %, beneficio pendente',v_codigo;
+  raise notice 'indicacao ok, codigo %, beneficio v11 definido',v_codigo;
 
   -- contrato somente empresa: contratado nulo e nao exposto
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_a_auth,'role','authenticated')::text,true);

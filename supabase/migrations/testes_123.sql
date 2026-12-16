@@ -1,7 +1,7 @@
 -- Testes da 123 (somente teste, usuarios ficticios, tudo com ROLLBACK).
 -- Ida e volta: 10 km ida, moto PF: base 180 x 2 x 10 = 3600;
 -- pico 19h +10% = 3960; fidelidade 20+ (10%) + pico = 3564;
--- minimo entrega preservado: 1 km ida e volta 12h = 800.
+-- minimo entrega preservado: 1 km ida e volta 16h (v11: 12h tem faixa de demanda) = 800.
 begin;
 do $$
 declare
@@ -16,9 +16,9 @@ declare
 begin
   -- ===== matematica ida e volta (instante simulado, nada gravado) =====
   v_r := public.calcular_preco_v7_em('entrega_pf','moto',null,10000,0,
-    ((v_dia+time '12:00') at time zone 'America/Sao_Paulo'), true, false, false);
+    ((v_dia+time '16:00') at time zone 'America/Sao_Paulo'), true, false, false);
   if (v_r->>'preco_final_centavos')::bigint <> 3600 then
-    raise exception 'teste ida_volta 12h % esperado 3600', v_r; end if;
+    raise exception 'teste ida_volta 16h (v11: 12h tem faixa de demanda) % esperado 3600', v_r; end if;
   v_r := public.calcular_preco_v7_em('entrega_pf','moto',null,10000,0,
     ((v_dia+time '19:00') at time zone 'America/Sao_Paulo'), true, false, false);
   if (v_r->>'preco_final_centavos')::bigint <> 3960 then
@@ -28,12 +28,12 @@ begin
   if (v_r->>'preco_final_centavos')::bigint <> 3564 then
     raise exception 'teste ida_volta fidelidade+pico % esperado 3564', v_r; end if;
   v_r := public.calcular_preco_v7_em('entrega_pf','moto',null,1000,0,
-    ((v_dia+time '12:00') at time zone 'America/Sao_Paulo'), true, false, false);
+    ((v_dia+time '16:00') at time zone 'America/Sao_Paulo'), true, false, false);
   if (v_r->>'preco_final_centavos')::bigint <> 800 then
     raise exception 'teste ida_volta minimo % esperado 800', v_r; end if;
   begin
     perform public.calcular_preco_v7_em('corrida','moto',null,10000,0,
-      ((v_dia+time '12:00') at time zone 'America/Sao_Paulo'), true, false, false);
+      ((v_dia+time '16:00') at time zone 'America/Sao_Paulo'), true, false, false);
     raise exception 'teste: ida e volta em corrida nao bloqueou';
   exception when others then
     if sqlerrm not like '%ida_volta_somente_entrega%' then raise; end if;
